@@ -67,6 +67,55 @@ describe('anamnesisTemplatesApi.importFromFile', () => {
       response: { status: 422, data: { message: 'Die Datei enthält kein gültiges JSON.' } },
     })
   })
+
+  it('rejects unchanged on a server error (500), without special-casing non-422 errors', async () => {
+    vi.mocked(apiClient.post).mockRejectedValue({
+      response: { status: 500, data: { message: 'Server Error' } },
+    })
+    const file = new File(['{"name":"Test"}'], 'template.json', { type: 'application/json' })
+
+    await expect(anamnesisTemplatesApi.importFromFile(file)).rejects.toMatchObject({
+      response: { status: 500, data: { message: 'Server Error' } },
+    })
+  })
+
+  it('rejects unchanged on a network error with no response object at all', async () => {
+    const networkError = new Error('Network Error')
+    vi.mocked(apiClient.post).mockRejectedValue(networkError)
+    const file = new File(['{"name":"Test"}'], 'template.json', { type: 'application/json' })
+
+    await expect(anamnesisTemplatesApi.importFromFile(file)).rejects.toBe(networkError)
+  })
+
+  it('still sends a well-formed FormData body with an empty file', async () => {
+    const emptyFile = new File([], 'empty.json', { type: 'application/json' })
+
+    await anamnesisTemplatesApi.importFromFile(emptyFile)
+
+    const [, formData] = vi.mocked(apiClient.post).mock.calls[0]!
+    expect(formData).toBeInstanceOf(FormData)
+    const uploaded = (formData as FormData).get('file')
+    expect(uploaded).toBeInstanceOf(File)
+    expect((uploaded as File).name).toBe('empty.json')
+    expect((uploaded as File).size).toBe(0)
+  })
+
+  it('resolves with sharedWithTrainerIds when present in the response envelope', async () => {
+    const importedTemplate: AnamnesisTemplate = {
+      ...sampleTemplate,
+      id: 11,
+      trainerId: 3,
+      isDefault: false,
+      sharedWithTrainerIds: [],
+    }
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { data: importedTemplate } })
+    const file = new File(['{"name":"Test"}'], 'template.json', { type: 'application/json' })
+
+    const result = await anamnesisTemplatesApi.importFromFile(file)
+
+    expect(result).toEqual(importedTemplate)
+    expect(result.sharedWithTrainerIds).toEqual([])
+  })
 })
 
 describe('anamnesisTemplatesApi.syncShares', () => {
@@ -121,5 +170,22 @@ describe('anamnesisTemplatesApi.syncShares', () => {
     await expect(anamnesisTemplatesApi.syncShares(9, [999])).rejects.toMatchObject({
       response: { status: 422, data: { message: 'The selected trainerIds.0 is invalid.' } },
     })
+  })
+
+  it('rejects unchanged on a server error (500), without special-casing non-422 errors', async () => {
+    vi.mocked(apiClient.put).mockRejectedValue({
+      response: { status: 500, data: { message: 'Server Error' } },
+    })
+
+    await expect(anamnesisTemplatesApi.syncShares(9, [4, 5])).rejects.toMatchObject({
+      response: { status: 500, data: { message: 'Server Error' } },
+    })
+  })
+
+  it('rejects unchanged on a network error with no response object at all', async () => {
+    const networkError = new Error('Network Error')
+    vi.mocked(apiClient.put).mockRejectedValue(networkError)
+
+    await expect(anamnesisTemplatesApi.syncShares(9, [4, 5])).rejects.toBe(networkError)
   })
 })
