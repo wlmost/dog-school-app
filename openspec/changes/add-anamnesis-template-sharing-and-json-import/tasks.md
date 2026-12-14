@@ -113,16 +113,16 @@
   Fehlern `AnamnesisTemplateImportException` mit sprechender Nachricht,
   liefert sonst `AnamnesisTemplatePayload::mapToAttributes(...)`.
 - **Akzeptanzkriterien:**
-  - [ ] Ungültiges JSON (Syntaxfehler) → `AnamnesisTemplateImportException`
+  - [x] Ungültiges JSON (Syntaxfehler) → `AnamnesisTemplateImportException`
         mit Nachricht "kein gültiges JSON" o. ä.
-  - [ ] Valides JSON, aber falsches Schema (z. B. `name` fehlt) →
+  - [x] Valides JSON, aber falsches Schema (z. B. `name` fehlt) →
         `AnamnesisTemplateImportException` mit Validierungs-Detail.
-  - [ ] Valides JSON im bekannten Schema → liefert Array mit `name`,
+  - [x] Valides JSON im bekannten Schema → liefert Array mit `name`,
         `description`, `questions` im snake_case-Format, identisch zur
         bestehenden `store()`-Pipeline.
-  - [ ] Kein Aufruf von `json_validate()` im Diff (PHPCompatibility/
+  - [x] Kein Aufruf von `json_validate()` im Diff (PHPCompatibility/
         `composer compat-check` bestätigt PHP-8.2-Konformität).
-  - [ ] Unit-Test deckt beide Fehlerfälle und den Erfolgsfall ab.
+  - [x] Unit-Test deckt beide Fehlerfälle und den Erfolgsfall ab.
 
 ### T05: `AnamnesisTemplateController` — `import()`-Endpunkt + rollenbasierte Herkunft
 - **Agent:** dev-php
