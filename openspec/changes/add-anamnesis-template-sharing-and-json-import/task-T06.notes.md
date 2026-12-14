@@ -92,3 +92,17 @@ Entscheidung 2, spezifiziert implementiert.
 Keine, die T06 selbst betreffen. (Siehe `task-T01.notes.md` für die
 projektweite Tooling-Lücke `docker-compose.mysql.yml` — nicht Teil
 dieser Task.)
+
+## Nachtrag (Review-Korrektur)
+
+Der Reviewer (`task-T06.review.md`) hat zu Recht bemängelt, dass `tasks.md`
+T13 nur Testabdeckung für T02/T05/T07/T08 zusagt, **nicht** für T06 — die
+Deferral-Begründung oben war damit zum Zeitpunkt dieses Commits unzutreffend,
+und `attach()`/`detach()` wären ohne Nacharbeit nie dediziert getestet
+worden (T07 nutzt nur `sync()`). Der parallel laufende Tester hat die Lücke
+noch in derselben Review-Runde geschlossen: 5 neue Pest-Tests in
+`backend/tests/Feature/Domain/AnamnesisTemplateShareTest.php` decken
+`sharedWithTrainers`, `attach()`, `detach()`, `sync()` und
+`withTimestamps()` ab (siehe `task-T06.test-report.md`). Die beiden
+Akzeptanzkriterien-Checkboxen in `tasks.md` sind damit jetzt korrekt
+erfüllt, nicht nur formal abgehakt.

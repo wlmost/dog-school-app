@@ -108,3 +108,70 @@ it('loescht die freigabe kaskadierend wenn der freigegebene trainer endgueltig g
     ]);
     $this->assertDatabaseCount('anamnesis_template_shares', 0);
 });
+
+it('liefert die ueber sharedwithtrainers freigegebenen user-instanzen', function () {
+    $this->template->sharedWithTrainers()->attach($this->trainer->id);
+
+    $shared = $this->template->fresh()->sharedWithTrainers;
+
+    expect($shared)->toHaveCount(1);
+    expect($shared->first())->toBeInstanceOf(User::class);
+    expect($shared->first()->id)->toBe($this->trainer->id);
+});
+
+it('fuegt einen trainer per attach zur freigabe hinzu', function () {
+    $this->template->sharedWithTrainers()->attach($this->trainer->id);
+
+    $this->assertDatabaseHas('anamnesis_template_shares', [
+        'anamnesis_template_id' => $this->template->id,
+        'trainer_id' => $this->trainer->id,
+    ]);
+    expect($this->template->sharedWithTrainers()->count())->toBe(1);
+});
+
+it('entfernt einen trainer per detach aus der freigabe', function () {
+    $this->template->sharedWithTrainers()->attach($this->trainer->id);
+
+    $this->template->sharedWithTrainers()->detach($this->trainer->id);
+
+    $this->assertDatabaseMissing('anamnesis_template_shares', [
+        'anamnesis_template_id' => $this->template->id,
+        'trainer_id' => $this->trainer->id,
+    ]);
+    expect($this->template->sharedWithTrainers()->count())->toBe(0);
+});
+
+it('ersetzt die komplette freigabe-menge per sync', function () {
+    $otherTrainer = User::factory()->trainer()->create();
+    $thirdTrainer = User::factory()->trainer()->create();
+
+    $this->template->sharedWithTrainers()->attach($this->trainer->id);
+
+    $this->template->sharedWithTrainers()->sync([$otherTrainer->id, $thirdTrainer->id]);
+
+    $this->assertDatabaseMissing('anamnesis_template_shares', [
+        'anamnesis_template_id' => $this->template->id,
+        'trainer_id' => $this->trainer->id,
+    ]);
+    $this->assertDatabaseHas('anamnesis_template_shares', [
+        'anamnesis_template_id' => $this->template->id,
+        'trainer_id' => $otherTrainer->id,
+    ]);
+    $this->assertDatabaseHas('anamnesis_template_shares', [
+        'anamnesis_template_id' => $this->template->id,
+        'trainer_id' => $thirdTrainer->id,
+    ]);
+    $this->assertDatabaseCount('anamnesis_template_shares', 2);
+});
+
+it('setzt created_at und updated_at auf dem pivot-eintrag durch withtimestamps', function () {
+    $this->template->sharedWithTrainers()->attach($this->trainer->id);
+
+    $pivotRow = DB::table('anamnesis_template_shares')
+        ->where('anamnesis_template_id', $this->template->id)
+        ->where('trainer_id', $this->trainer->id)
+        ->first();
+
+    expect($pivotRow->created_at)->not->toBeNull();
+    expect($pivotRow->updated_at)->not->toBeNull();
+});
