@@ -274,18 +274,18 @@
   in `AnamnesisView.vue:307`); bei `error` via `handleApiError()`
   anzeigen.
 - **Akzeptanzkriterien:**
-  - [ ] Button ist für Admin und Trainer sichtbar, für Customer **nicht**
+  - [x] Button ist für Admin und Trainer sichtbar, für Customer **nicht**
         (Router-seitig gibt es keine Rollen-Guard auf `/anamnesis` —
         die Sichtbarkeit wird daher clientseitig über
         `authStore.user?.role` gesteuert, serverseitig ohnehin durch die
         `create`-Policy abgesichert, siehe T05).
-  - [ ] Erfolgreicher Import lädt die Vorlagenliste neu und zeigt die
+  - [x] Erfolgreicher Import lädt die Vorlagenliste neu und zeigt die
         neue Vorlage an.
-  - [ ] Fehlerhafter Import (422) zeigt die Backend-Fehlermeldung an,
+  - [x] Fehlerhafter Import (422) zeigt die Backend-Fehlermeldung an,
         ohne die Seite zu verlassen oder die bestehende Liste zu
         verlieren.
-  - [ ] Vitest-Komponententest deckt Erfolgs- und Fehlerfall ab.
-  - [ ] `npm run build` läuft ohne Warnings.
+  - [x] Vitest-Komponententest deckt Erfolgs- und Fehlerfall ab.
+  - [x] `npm run build` läuft ohne Warnings.
 
 ### T11: `AnamnesisTemplateSharingModal.vue`
 - **Agent:** dev-typescript

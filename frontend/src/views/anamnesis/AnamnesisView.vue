@@ -92,12 +92,15 @@
     <div class="card">
       <div class="flex items-center justify-between mb-4">
         <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Anamnese-Vorlagen</h3>
-        <button @click="openTemplateModal()" class="btn btn-primary">
-          <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-          </svg>
-          Neue Vorlage
-        </button>
+        <div class="flex gap-2">
+          <AnamnesisTemplateImportButton @imported="handleTemplateImported" @error="handleTemplateImportError" />
+          <button @click="openTemplateModal()" class="btn btn-primary">
+            <svg class="w-5 h-5 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Neue Vorlage
+          </button>
+        </div>
       </div>
 
       <!-- Template Tabs -->
@@ -204,6 +207,7 @@ import { anamnesisTemplatesApi, anamnesisResponsesApi, type AnamnesisTemplate, t
 import AnamnesisFormModal from '@/components/anamnesis/AnamnesisFormModal.vue'
 import AnamnesisDetailModal from '@/components/anamnesis/AnamnesisDetailModal.vue'
 import AnamnesisTemplateFormModal from '@/components/anamnesis/AnamnesisTemplateFormModal.vue'
+import AnamnesisTemplateImportButton from '@/components/anamnesis/AnamnesisTemplateImportButton.vue'
 import apiClient from '@/api/client'
 import { handleApiError, showSuccess } from '@/utils/errorHandler'
 
@@ -359,6 +363,15 @@ async function handleTemplateSaved() {
   await loadTemplates()
   showTemplateModal.value = false
   selectedTemplate.value = null
+}
+
+async function handleTemplateImported(template: AnamnesisTemplate) {
+  await loadTemplates()
+  showSuccess('Vorlage importiert', `Die Vorlage "${template.name}" wurde erfolgreich importiert`)
+}
+
+function handleTemplateImportError(message: string) {
+  handleApiError(new Error(message), 'Fehler beim Importieren der Vorlage')
 }
 
 async function duplicateTemplate(template: AnamnesisTemplate) {
