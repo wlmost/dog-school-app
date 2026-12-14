@@ -9,6 +9,9 @@ export interface AnamnesisTemplate {
   questionsCount?: number
   createdAt: string
   updatedAt: string
+  // Only present in the response for the owning trainer or an admin
+  // (see backend/app/Http/Resources/AnamnesisTemplateResource.php).
+  sharedWithTrainerIds?: number[]
 }
 
 export interface AnamnesisQuestion {
@@ -128,6 +131,23 @@ export const anamnesisTemplatesApi = {
     }>
   }) {
     const response = await apiClient.put<{ data: AnamnesisTemplate }>(`/api/v1/anamnesis-templates/${id}`, data)
+    return response.data.data
+  },
+
+  async importFromFile(file: File): Promise<AnamnesisTemplate> {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const response = await apiClient.post<{ data: AnamnesisTemplate }>('/api/v1/anamnesis-templates/import', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+    return response.data.data
+  },
+
+  async syncShares(id: number, trainerIds: number[]): Promise<AnamnesisTemplate> {
+    const response = await apiClient.put<{ data: AnamnesisTemplate }>(`/api/v1/anamnesis-templates/${id}/shares`, { trainerIds })
     return response.data.data
   },
 

@@ -250,13 +250,13 @@
   (PUT an `/api/v1/anamnesis-templates/{id}/shares`, Body `{
   trainerIds }`).
 - **Akzeptanzkriterien:**
-  - [ ] `importFromFile()` sendet `Content-Type: multipart/form-data`
+  - [x] `importFromFile()` sendet `Content-Type: multipart/form-data`
         mit dem Feld `file`.
-  - [ ] `syncShares()` sendet den Body exakt im erwarteten Format
+  - [x] `syncShares()` sendet den Body exakt im erwarteten Format
         (`{ trainerIds: number[] }`).
-  - [ ] Vitest-Tests für beide neuen Funktionen (Erfolgsfall + Fehlerfall
+  - [x] Vitest-Tests für beide neuen Funktionen (Erfolgsfall + Fehlerfall
         mit 422-Response).
-  - [ ] `npm run build` läuft ohne TypeScript-Fehler/Warnings.
+  - [x] `npm run build` läuft ohne TypeScript-Fehler/Warnings.
 
 ### T10: `AnamnesisTemplateImportButton.vue`
 - **Agent:** dev-typescript
