@@ -193,16 +193,16 @@
   nicht freigebbar, siehe `design.md` Teil B, Non-Goals), danach
   `sync()` und Response mit geladener `sharedWithTrainers`-Relation.
 - **Akzeptanzkriterien:**
-  - [ ] Eigentümer-Trainer kann `trainerIds` setzen → HTTP 200, Freigabe
+  - [x] Eigentümer-Trainer kann `trainerIds` setzen → HTTP 200, Freigabe
         in der Pivot-Tabelle persistiert.
-  - [ ] Erneuter Aufruf mit anderer `trainerIds`-Liste ersetzt den
+  - [x] Erneuter Aufruf mit anderer `trainerIds`-Liste ersetzt den
         kompletten Freigabe-Satz (alte Einträge werden entfernt, die
         nicht mehr in der neuen Liste sind).
-  - [ ] Fremder Trainer (nicht Eigentümer) → HTTP 403.
-  - [ ] Aufruf auf eine `is_default`-Vorlage → HTTP 422.
-  - [ ] `trainerIds` enthält eine Customer- oder Admin-ID → HTTP 422
+  - [x] Fremder Trainer (nicht Eigentümer) → HTTP 403.
+  - [x] Aufruf auf eine `is_default`-Vorlage → HTTP 422.
+  - [x] `trainerIds` enthält eine Customer- oder Admin-ID → HTTP 422
         (Validierungsfehler, `exists`-Regel mit Rollen-Constraint greift).
-  - [ ] Admin (nicht Eigentümer der konkreten Trainer-Vorlage) → HTTP 403
+  - [x] Admin (nicht Eigentümer der konkreten Trainer-Vorlage) → HTTP 403
         (Freigabe bleibt Trainer-Ersteller-exklusiv, auch für Admin).
 
 ### T08: Sichtbarkeitserweiterung in `index()` + `AnamnesisTemplateResource`

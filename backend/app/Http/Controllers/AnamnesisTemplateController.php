@@ -8,6 +8,7 @@ use App\Exceptions\AnamnesisTemplateImportException;
 use App\Helpers\DatabaseHelper;
 use App\Http\Requests\ImportAnamnesisTemplateRequest;
 use App\Http\Requests\StoreAnamnesisTemplateRequest;
+use App\Http\Requests\SyncAnamnesisTemplateSharesRequest;
 use App\Http\Requests\UpdateAnamnesisTemplateRequest;
 use App\Http\Resources\AnamnesisQuestionResource;
 use App\Http\Resources\AnamnesisTemplateResource;
@@ -219,6 +220,34 @@ class AnamnesisTemplateController extends Controller
                 ->whereDoesntHave('answers')
                 ->delete();
         }
+    }
+
+    /**
+     * Replace the complete set of trainers an anamnesis template is shared
+     * with.
+     *
+     * Sharing reuses the `update` ability (see
+     * `AnamnesisTemplatePolicy::update()`): only the owning trainer, or an
+     * admin for their own default templates, may change the share set.
+     * Since default templates are already visible to every trainer, they
+     * cannot be targeted for sharing (see `design.md` Teil B, Non-Goals).
+     */
+    public function syncShares(
+        SyncAnamnesisTemplateSharesRequest $request,
+        AnamnesisTemplate $anamnesisTemplate
+    ): AnamnesisTemplateResource {
+        $this->authorize('update', $anamnesisTemplate);
+
+        abort_if(
+            $anamnesisTemplate->is_default,
+            422,
+            'Standard-Vorlagen können nicht gezielt freigegeben werden.'
+        );
+
+        $anamnesisTemplate->sharedWithTrainers()->sync($request->trainerIds());
+        $anamnesisTemplate->load(['trainer', 'sharedWithTrainers']);
+
+        return new AnamnesisTemplateResource($anamnesisTemplate);
     }
 
     /**
