@@ -173,9 +173,9 @@
   'trainer_id')->withTimestamps()`, siehe `design.md` Teil B,
   Entscheidung 2. Kein eigenes Pivot-Model (YAGNI).
 - **Akzeptanzkriterien:**
-  - [ ] `$template->sharedWithTrainers` liefert die freigegebenen
+  - [x] `$template->sharedWithTrainers` liefert die freigegebenen
         `User`-Instanzen (Rolle `trainer`).
-  - [ ] `$template->sharedWithTrainers()->sync([...])`/`attach()`/
+  - [x] `$template->sharedWithTrainers()->sync([...])`/`attach()`/
         `detach()` funktionieren wie erwartet (Unit-Test).
 
 ### T07: Sync-Endpunkt für Freigaben
