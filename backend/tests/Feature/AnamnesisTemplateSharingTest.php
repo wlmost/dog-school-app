@@ -126,3 +126,70 @@ it('weist den sync-aufruf eines admins auf eine fremde trainer-vorlage mit 403 z
         'anamnesis_template_id' => $this->template->id,
     ]);
 });
+
+it('entfernt alle bestehenden freigaben wenn trainerids als leeres array gesendet wird', function () {
+    $this->template->sharedWithTrainers()->sync([$this->trainerB->id, $this->trainerC->id]);
+
+    $response = $this->actingAs($this->trainerA)
+        ->putJson("/api/v1/anamnesis-templates/{$this->template->id}/shares", [
+            'trainerIds' => [],
+        ]);
+
+    $response->assertOk();
+
+    $this->assertDatabaseMissing('anamnesis_template_shares', [
+        'anamnesis_template_id' => $this->template->id,
+    ]);
+
+    expect($this->template->fresh()->sharedWithTrainers)->toHaveCount(0);
+});
+
+it('lehnt den sync-aufruf ab wenn trainerids im body komplett fehlt', function () {
+    $response = $this->actingAs($this->trainerA)
+        ->putJson("/api/v1/anamnesis-templates/{$this->template->id}/shares", []);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['trainerIds']);
+
+    $this->assertDatabaseMissing('anamnesis_template_shares', [
+        'anamnesis_template_id' => $this->template->id,
+    ]);
+});
+
+it('erzeugt keine doppelten pivot-eintraege wenn dieselbe trainerid mehrfach gesendet wird', function () {
+    $response = $this->actingAs($this->trainerA)
+        ->putJson("/api/v1/anamnesis-templates/{$this->template->id}/shares", [
+            'trainerIds' => [$this->trainerB->id, $this->trainerB->id],
+        ]);
+
+    $response->assertOk();
+
+    $this->assertDatabaseCount('anamnesis_template_shares', 1);
+
+    expect($this->template->fresh()->sharedWithTrainers->pluck('id')->all())
+        ->toBe([$this->trainerB->id]);
+});
+
+it('erlaubt dem eigentuemer-trainer aktuell auch die freigabe an sich selbst', function () {
+    // Dokumentiert den IST-Zustand: weder Validierung noch Controller
+    // schliessen die eigene ID des Eigentuemer-Trainers aus. Laut
+    // tasks.md/T11 soll das Frontend den eingeloggten Trainer aus der
+    // Auswahlliste entfernen; das Backend hat dafuer keine explizite
+    // Regel. Funktional harmlos (der Eigentuemer hat ohnehin immer
+    // Zugriff ueber `trainer_id === $user->id` in der Policy), aber ein
+    // dokumentierter Befund fuer T07, kein Blocker.
+    $response = $this->actingAs($this->trainerA)
+        ->putJson("/api/v1/anamnesis-templates/{$this->template->id}/shares", [
+            'trainerIds' => [$this->trainerA->id],
+        ]);
+
+    $response->assertOk();
+
+    $this->assertDatabaseHas('anamnesis_template_shares', [
+        'anamnesis_template_id' => $this->template->id,
+        'trainer_id' => $this->trainerA->id,
+    ]);
+
+    expect($this->template->fresh()->sharedWithTrainers->pluck('id')->all())
+        ->toBe([$this->trainerA->id]);
+});
