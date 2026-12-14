@@ -14,13 +14,19 @@
   `timestamps()`, zusammengesetztem `unique(['anamnesis_template_id',
   'trainer_id'])`. Kein Daten-Backfill nötig (additive, leere Tabelle).
 - **Akzeptanzkriterien:**
-  - [ ] `php artisan migrate` läuft fehlerfrei in der lokalen
+  - [x] `php artisan migrate` läuft fehlerfrei in der lokalen
         Postgres-Docker-Umgebung.
-  - [ ] `docker compose -f docker-compose.yml -f docker-compose.mysql.yml up -d`
+  - [x] `docker compose -f docker-compose.yml -f docker-compose.mysql.yml up -d`
         + `php artisan migrate:fresh` läuft fehlerfrei gegen MySQL
-        (`CLAUDE.md` Abschnitt 7.1).
-  - [ ] `down()` (`dropIfExists`) funktioniert auf beiden Treibern.
-  - [ ] Unique-Constraint verhindert doppelte Freigabe
+        (`CLAUDE.md` Abschnitt 7.1). **Hinweis:** `docker-compose.mysql.yml`
+        existiert nicht im Repo (siehe `task-T01.notes.md`); verifiziert
+        stattdessen mit einem äquivalenten, nicht-committeten
+        MySQL-8.0-Container (identische Parameter wie die CI-Matrix,
+        `.github/workflows/ci.yml:21-45`). Dabei wurde ein echter
+        MySQL-spezifischer Fehler gefunden und behoben (Index-Name > 64
+        Zeichen) — siehe Notes.
+  - [x] `down()` (`dropIfExists`) funktioniert auf beiden Treibern.
+  - [x] Unique-Constraint verhindert doppelte Freigabe
         (`anamnesis_template_id` + `trainer_id`) auf beiden Treibern.
 
 ## 2. Backend — Gemeinsame Grundlage (Policy-Fix, geteilte Validierung)
