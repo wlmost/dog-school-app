@@ -186,6 +186,67 @@ test('creating a template with more than 100 questions is rejected', function ()
         ->assertJsonValidationErrors(['questions']);
 });
 
+it('akzeptiert genau 100 fragen beim erstellen einer vorlage', function () {
+    // Grenzwert-Test zu `creating a template with more than 100 questions is
+    // rejected`: `max:100` darf 100 Einträge nicht ablehnen (Off-by-one-Schutz).
+    $questions = array_map(fn (int $i) => [
+        'questionText' => "Question {$i}",
+        'questionType' => 'text',
+        'order' => $i,
+    ], range(1, 100));
+
+    $response = $this->actingAs($this->trainer)
+        ->postJson('/api/v1/anamnesis-templates', [
+            'name' => 'Exactly One Hundred Questions',
+            'questions' => $questions,
+        ]);
+
+    $response->assertCreated();
+
+    $template = AnamnesisTemplate::where('name', 'Exactly One Hundred Questions')->first();
+    expect($template->questions)->toHaveCount(100);
+});
+
+it('lehnt auch beim aktualisieren einer vorlage mehr als 100 fragen ab', function () {
+    // `UpdateAnamnesisTemplateRequest::rules()` übernimmt die
+    // `questions`-Basisregel (inkl. `max:100`) von `AnamnesisTemplatePayload::rules()`
+    // ungefiltert (siehe task-T03.notes.md) — Grenze gilt daher auch bei PUT.
+    $template = AnamnesisTemplate::factory()->create(['trainer_id' => $this->trainer->id]);
+    $questions = array_map(fn (int $i) => [
+        'questionText' => "Question {$i}",
+        'questionType' => 'text',
+        'order' => $i,
+    ], range(1, 101));
+
+    $response = $this->actingAs($this->trainer)
+        ->putJson("/api/v1/anamnesis-templates/{$template->id}", [
+            'questions' => $questions,
+        ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['questions']);
+});
+
+it('setzt is_default beim admin-erstellten template nicht auf true wenn isDefault im create-payload gesetzt ist', function () {
+    // T03 gilt rollenunabhängig: `isDefault` ist aus `AnamnesisTemplatePayload::rules()`
+    // entfernt, unabhängig davon, ob der Request von einem Trainer oder einem
+    // Admin kommt (die rollenbasierte serverseitige Ableitung ist erst T05-Scope).
+    $data = [
+        'name' => 'Admin Attempted Default Template',
+        'isDefault' => true,
+    ];
+
+    $response = $this->actingAs($this->admin)
+        ->postJson('/api/v1/anamnesis-templates', $data);
+
+    $response->assertCreated();
+
+    $this->assertDatabaseHas('anamnesis_templates', [
+        'name' => 'Admin Attempted Default Template',
+        'is_default' => false,
+    ]);
+});
+
 test('customer cannot create template', function () {
     $data = [
         'name' => 'Unauthorized Template',
@@ -408,6 +469,36 @@ it('updating template without the questions key leaves existing questions untouc
     $this->assertDatabaseHas('anamnesis_questions', ['id' => $question->id]);
 });
 
+it('aktualisiert nur die beschreibung wenn name und questions im update-payload fehlen', function () {
+    // Deckt die in task-T03.notes.md dokumentierte Abweichung ab:
+    // `UpdateAnamnesisTemplateRequest::rules()` überschreibt gezielt vier
+    // Schlüssel der Basis-Regeln statt sie 1:1 zu übernehmen, damit `name`
+    // weiterhin `sometimes` bleibt. Ein Payload, der ausschließlich
+    // `description` sendet, darf weder an der Validierung scheitern noch
+    // `name` oder bestehende Fragen verändern.
+    $template = AnamnesisTemplate::factory()->create([
+        'trainer_id' => $this->trainer->id,
+        'name' => 'Unveränderter Name',
+        'description' => 'Alte Beschreibung',
+    ]);
+    $question = AnamnesisQuestion::factory()->create(['template_id' => $template->id]);
+
+    $response = $this->actingAs($this->trainer)
+        ->putJson("/api/v1/anamnesis-templates/{$template->id}", [
+            'description' => 'Neue Beschreibung',
+        ]);
+
+    $response->assertOk()
+        ->assertJsonPath('data.name', 'Unveränderter Name');
+
+    $this->assertDatabaseHas('anamnesis_templates', [
+        'id' => $template->id,
+        'name' => 'Unveränderter Name',
+        'description' => 'Neue Beschreibung',
+    ]);
+    $this->assertDatabaseHas('anamnesis_questions', ['id' => $question->id]);
+});
+
 it('synchronisiert erstellte, geänderte und gelöschte fragen in einem einzigen realistischen frontend-payload', function () {
     // Bildet den tatsächlichen PUT-Payload nach, den
     // AnamnesisTemplateFormModal.vue::save() nach T05 erzeugt (siehe
@@ -499,6 +590,26 @@ test('isDefault in the update payload does not change is_default on the template
     ]);
 
     $response = $this->actingAs($this->trainer)
+        ->putJson("/api/v1/anamnesis-templates/{$template->id}", ['isDefault' => true]);
+
+    $response->assertOk();
+
+    $this->assertDatabaseHas('anamnesis_templates', [
+        'id' => $template->id,
+        'is_default' => false,
+    ]);
+});
+
+it('ändert is_default nicht wenn ein admin isDefault im update-payload auf eine eigene default-vorlage setzt', function () {
+    // T03 gilt auch für Admins: `AnamnesisTemplatePolicy::update()` erlaubt
+    // einem Admin nur das Update eigener (`trainer_id === null`) Vorlagen —
+    // selbst dort darf `isDefault` aus dem Body `is_default` nicht verändern.
+    $template = AnamnesisTemplate::factory()->create([
+        'trainer_id' => null,
+        'is_default' => false,
+    ]);
+
+    $response = $this->actingAs($this->admin)
         ->putJson("/api/v1/anamnesis-templates/{$template->id}", ['isDefault' => true]);
 
     $response->assertOk();

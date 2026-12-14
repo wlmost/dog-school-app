@@ -27,7 +27,10 @@ class UpdateAnamnesisTemplateRequest extends FormRequest
      * fields are only required if a `questions` payload is sent at all
      * (`required_with:questions`), and each question may carry an `id` to
      * identify an existing question to update in place (new questions
-     * omit it). Deliberately excludes `isDefault` — `is_default` is
+     * omit it). The `questions` key itself needs no override here — the
+     * base rule (`['array', 'max:100']`) has no `required`, so Laravel
+     * already treats it as optional whenever the key is absent from the
+     * request. Deliberately excludes `isDefault` — `is_default` is
      * immutable after creation (see
      * `AnamnesisTemplateController::createTemplateWithQuestions()`).
      *
