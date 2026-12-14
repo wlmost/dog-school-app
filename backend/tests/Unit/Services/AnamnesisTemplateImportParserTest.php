@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Exceptions\AnamnesisTemplateImportException;
 use App\Services\AnamnesisTemplateImportParser;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 // Bewusst an Tests\TestCase gebunden (abweichend vom Standard für
@@ -117,4 +118,111 @@ it('liefert eine leere questions-liste wenn im json keine fragen enthalten sind'
         'description' => null,
         'questions' => [],
     ]);
+});
+
+it('wirft eine import-exception wenn die datei leer ist', function () {
+    $file = UploadedFile::fake()->createWithContent('template.json', '');
+
+    expect(fn () => $this->parser->parse($file))
+        ->toThrow(AnamnesisTemplateImportException::class, 'Die Datei enthält kein gültiges JSON.');
+});
+
+it('wirft eine import-exception wenn das top-level-json ein array von vorlagen-objekten statt eines einzelnen objekts ist', function () {
+    // `json_decode(..., true)` dekodiert sowohl JSON-Objekte als auch
+    // JSON-Arrays zu PHP-Arrays — der `is_array()`-Check allein kann sie
+    // nicht unterscheiden. Ein JSON-Array mehrerer Vorlagen-Objekte besteht
+    // daher den Strukturcheck, scheitert aber an der Schema-Validierung,
+    // weil `name` auf oberster Ebene fehlt (die Werte liegen unter den
+    // numerischen Schlüsseln 0, 1, ... statt direkt unter 'name').
+    $file = UploadedFile::fake()->createWithContent('template.json', json_encode([
+        ['name' => 'Vorlage A'],
+        ['name' => 'Vorlage B'],
+    ]));
+
+    expect(fn () => $this->parser->parse($file))
+        ->toThrow(AnamnesisTemplateImportException::class, 'Ungültige Vorlagendaten:');
+});
+
+it('wirft eine import-exception wenn questions mehr als 100 einträge enthält', function () {
+    // Grenzwert aus T03 (`AnamnesisTemplatePayload::rules()`: `'questions' =>
+    // ['array', 'max:100']`) — dieser Test stellt sicher, dass die Regel
+    // auch über den Import-Pfad greift, nicht nur über `store()`/`update()`.
+    $questions = array_fill(0, 101, [
+        'questionText' => 'Frage',
+        'questionType' => 'text',
+    ]);
+
+    $file = UploadedFile::fake()->createWithContent('template.json', json_encode([
+        'name' => 'Vorlage mit zu vielen Fragen',
+        'questions' => $questions,
+    ]));
+
+    try {
+        $this->parser->parse($file);
+    } catch (AnamnesisTemplateImportException $exception) {
+        expect($exception->getMessage())
+            ->toStartWith('Ungültige Vorlagendaten:')
+            ->and($exception->getMessage())->toContain('100');
+
+        return;
+    }
+
+    $this->fail('Es wurde keine AnamnesisTemplateImportException geworfen.');
+});
+
+it('akzeptiert questions mit exakt 100 einträgen als grenzwert', function () {
+    $questions = array_fill(0, 100, [
+        'questionText' => 'Frage',
+        'questionType' => 'text',
+    ]);
+
+    $file = UploadedFile::fake()->createWithContent('template.json', json_encode([
+        'name' => 'Vorlage mit genau 100 Fragen',
+        'questions' => $questions,
+    ]));
+
+    $attributes = $this->parser->parse($file);
+
+    expect($attributes['questions'])->toHaveCount(100);
+});
+
+it('fasst mehrere gleichzeitige validierungsfehler zu einer einzigen verständlichen exception zusammen', function () {
+    // `name` fehlt UND die einzige Frage hat einen ungültigen `questionType`
+    // — beide Verstöße gegen `AnamnesisTemplatePayload::rules()` gleichzeitig.
+    $file = UploadedFile::fake()->createWithContent('template.json', json_encode([
+        'questions' => [
+            ['questionText' => 'Frage', 'questionType' => 'ungueltiger-typ'],
+        ],
+    ]));
+
+    try {
+        $this->parser->parse($file);
+    } catch (AnamnesisTemplateImportException $exception) {
+        // Es wird genau EINE Exception mit genau EINER Fehlermeldung
+        // geworfen (keine Sammel-Exception, kein Absturz) — die Methode
+        // liefert bewusst nur `$validator->errors()->first()`, siehe
+        // `AnamnesisTemplateImportParser::parse()`. Dieser Test dokumentiert
+        // dieses Verhalten explizit, anstatt es stillschweigend
+        // vorauszusetzen.
+        expect($exception->getMessage())->toStartWith('Ungültige Vorlagendaten:');
+        expect(substr_count($exception->getMessage(), 'Ungültige Vorlagendaten:'))->toBe(1);
+
+        return;
+    }
+
+    $this->fail('Es wurde keine AnamnesisTemplateImportException geworfen.');
+});
+
+it('legt die hochgeladene datei niemals dauerhaft im storage ab', function () {
+    Storage::fake('local');
+    Storage::fake('public');
+
+    $file = UploadedFile::fake()->createWithContent('template.json', json_encode([
+        'name' => 'Allgemeine Anamnese',
+    ]));
+
+    $this->parser->parse($file);
+
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+    expect(Storage::disk('public')->allFiles())->toBe([]);
 });
