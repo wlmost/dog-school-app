@@ -52,10 +52,12 @@ it('listed templates report the correct questions count per template', function 
     expect($countsByTemplateId->get($templateWithFiveQuestions->id))->toBe(5);
 });
 
-test('admin cannot list anamnesis templates', function () {
+test('admin can list anamnesis templates', function () {
+    // T02: viewAny() erlaubt jeder authentifizierten Rolle den Endpunkt;
+    // vorher (Bug) war Admin fälschlich ausgeschlossen (role !== 'admin').
     $response = $this->actingAs($this->admin)->getJson('/api/v1/anamnesis-templates');
 
-    $response->assertForbidden();
+    $response->assertOk();
 });
 
 test('can filter templates by trainer', function () {
@@ -160,7 +162,7 @@ test('customer cannot create template', function () {
 });
 
 test('can view template details with questions', function () {
-    $template = AnamnesisTemplate::factory()->create();
+    $template = AnamnesisTemplate::factory()->create(['trainer_id' => $this->trainer->id]);
     AnamnesisQuestion::factory()->count(3)->create(['template_id' => $template->id]);
 
     $response = $this->actingAs($this->trainer)
@@ -180,13 +182,15 @@ test('can view template details with questions', function () {
         ]);
 });
 
-test('admin cannot view anamnesis template', function () {
+test('admin can view any anamnesis template', function () {
+    // T02: view() erlaubt Admins immer Zugriff, unabhängig vom Eigentümer
+    // (vorher Bug: role !== 'admin' schloss Admins fälschlich aus).
     $template = AnamnesisTemplate::factory()->create();
 
     $response = $this->actingAs($this->admin)
         ->getJson("/api/v1/anamnesis-templates/{$template->id}");
 
-    $response->assertForbidden();
+    $response->assertOk();
 });
 
 test('trainer can update own template', function () {
@@ -521,20 +525,27 @@ test('customer cannot delete template', function () {
     $response->assertForbidden();
 });
 
-test('admin cannot create anamnesis template', function () {
+test('admin can create anamnesis template', function () {
+    // T02: create() erlaubt Admin und Trainer (isAdminOrTrainer()); vorher
+    // (Bug) war Admin fälschlich ausgeschlossen (role === 'trainer' exakt).
+    // Die serverseitige Ableitung von trainer_id/is_default für Admin
+    // (null/true statt der eigenen Admin-ID) ist erst Aufgabe von T05 —
+    // hier wird nur die Policy-Freigabe verifiziert, siehe T05-AC
+    // "POST /anamnesis-templates ... neu auch für Admin (vorher 403 für
+    // Admin, siehe T02)".
     $data = [
         'name' => 'Admin Template',
-        'description' => 'Should not be created',
+        'description' => 'Should now be created',
     ];
 
     $response = $this->actingAs($this->admin)
         ->postJson('/api/v1/anamnesis-templates', $data);
 
-    $response->assertForbidden();
+    $response->assertCreated();
 });
 
 test('can get template questions ordered', function () {
-    $template = AnamnesisTemplate::factory()->create();
+    $template = AnamnesisTemplate::factory()->create(['trainer_id' => $this->trainer->id]);
     AnamnesisQuestion::factory()->create(['template_id' => $template->id, 'order' => 2]);
     AnamnesisQuestion::factory()->create(['template_id' => $template->id, 'order' => 0]);
     AnamnesisQuestion::factory()->create(['template_id' => $template->id, 'order' => 1]);

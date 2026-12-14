@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * Represents a template for anamnesis forms that trainers can create and customize.
  *
  * @property int $id
- * @property int $trainer_id
+ * @property int|null $trainer_id
  * @property string $name
  * @property string|null $description
  * @property bool $is_default

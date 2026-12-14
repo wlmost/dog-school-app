@@ -45,23 +45,23 @@
   → Admin nur für eigene (`trainer_id === null`) Vorlagen, Trainer nur für
   eigene (`trainer_id === $user->id`).
 - **Akzeptanzkriterien:**
-  - [ ] Admin: `GET /anamnesis-templates` → 200 (vorher 403).
-  - [ ] Admin: `GET /anamnesis-templates/{id}` für eine beliebige Vorlage
+  - [x] Admin: `GET /anamnesis-templates` → 200 (vorher 403).
+  - [x] Admin: `GET /anamnesis-templates/{id}` für eine beliebige Vorlage
         → 200 (vorher 403).
-  - [ ] Admin: `PUT`/`DELETE` auf eine selbst angelegte Default-Vorlage
+  - [x] Admin: `PUT`/`DELETE` auf eine selbst angelegte Default-Vorlage
         (`trainer_id = null`) → 200/204 (vorher 403).
-  - [ ] Admin: `PUT`/`DELETE` auf eine fremde Trainer-Vorlage → 403.
-  - [ ] Trainer A: `GET /anamnesis-templates/{id}` auf eine private
+  - [x] Admin: `PUT`/`DELETE` auf eine fremde Trainer-Vorlage → 403.
+  - [x] Trainer A: `GET /anamnesis-templates/{id}` auf eine private
         Vorlage von Trainer B, **ohne** Freigabe → 403 (vorher 200, Bug).
-  - [ ] Trainer A: `GET /anamnesis-templates/{id}` auf eine private
+  - [x] Trainer A: `GET /anamnesis-templates/{id}` auf eine private
         Vorlage von Trainer B, **mit** Freigabe (via `sharedWithTrainers`)
         → 200.
-  - [ ] Customer: `GET /anamnesis-templates/{id}` auf eine private
+  - [x] Customer: `GET /anamnesis-templates/{id}` auf eine private
         Trainer-Vorlage → 403 (vorher 200, Bug); auf eine Default-Vorlage
         → 200 (unverändert).
-  - [ ] Trainer: `PUT`/`DELETE` auf eine an ihn freigegebene, fremde
+  - [x] Trainer: `PUT`/`DELETE` auf eine an ihn freigegebene, fremde
         Vorlage → 403 (Freigabe gewährt nur Lesezugriff).
-  - [ ] Bestehende Tests zu `index()`/`show()` (sofern vorhanden) bleiben
+  - [x] Bestehende Tests zu `index()`/`show()` (sofern vorhanden) bleiben
         grün oder werden bewusst an das neue Soll-Verhalten angepasst.
 
 ### T03: `AnamnesisTemplatePayload`-Support-Klasse + Refactoring von Store/Update
