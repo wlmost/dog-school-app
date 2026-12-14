@@ -34,8 +34,9 @@
 ### T02: `AnamnesisTemplatePolicy` korrigieren
 - **Agent:** dev-php
 - **Dateien:** `backend/app/Policies/AnamnesisTemplatePolicy.php`
-- **Abhängigkeiten:** T01 (benötigt `sharedWithTrainers`-Relation aus T04
-  für `view()`)
+- **Abhängigkeiten:** T06 (benötigt `sharedWithTrainers`-Relation für
+  `view()`; T06 selbst hängt nur von T01 ab — Korrektur: die Architekten-
+  Notiz referenzierte fälschlich T04, siehe Review-Hinweis vor T02-Start)
 - **Beschreibung:** Vollständige Korrektur gemäß `design.md`, Abschnitt
   "Pre-existing Policy-Bugs": `viewAny()` → `true` für jeden
   authentifizierten Nutzer; `view()` → Admin immer, `is_default` immer,
