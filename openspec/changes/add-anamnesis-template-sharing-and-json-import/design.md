@@ -346,7 +346,16 @@ Schema::create('anamnesis_template_shares', function (Blueprint $table) {
     $table->foreignId('anamnesis_template_id')->constrained()->onDelete('cascade');
     $table->foreignId('trainer_id')->constrained('users')->onDelete('cascade');
     $table->timestamps();
-    $table->unique(['anamnesis_template_id', 'trainer_id']);
+
+    // Expliziter, kurzer Index-Name: Laravels Auto-Name für dieses
+    // Spaltenpaar überschreitet MySQLs 64-Zeichen-Identifier-Limit
+    // (auf Postgres, das dieses Limit nicht kennt, wäre der Auto-Name
+    // unauffällig durchgelaufen — bei der T01-Implementierung real
+    // gegen MySQL 8.0 verifiziert, siehe task-T01.notes.md).
+    $table->unique(
+        ['anamnesis_template_id', 'trainer_id'],
+        'anamnesis_template_shares_template_trainer_unique'
+    );
 });
 ```
 
@@ -355,11 +364,15 @@ Schema::create('anamnesis_template_shares', function (Blueprint $table) {
 BIGINT UNSIGNED AUTO_INCREMENT / BIGSERIAL) und ein zusammengesetzter
 `unique()`-Index — keine Postgres-spezifischen Typen (`jsonb`, `uuid`,
 `serial`), keine DB-spezifischen Index-Typen (`GIN`/`GIST`), kein
-`DB::statement()`. Die Migration ist damit ohne Plattform-Switch MySQL-
-**und** Postgres-kompatibel. Muss trotzdem gemäß `CLAUDE.md` Abschnitt
-7.1 lokal gegen `docker-compose.mysql.yml` **und** die Standard-Postgres-
-Umgebung mit `php artisan migrate:fresh` verifiziert werden, bevor der
-Task als abgeschlossen gilt (siehe `tasks.md`, T01).
+`DB::statement()`. Mit explizitem Index-Namen (statt Laravels Auto-Name)
+ist die Migration MySQL- **und** Postgres-kompatibel; bei der T01-
+Implementierung real gegen beide Treiber verifiziert (`php artisan
+migrate:fresh` + Unique-Constraint-Test), siehe `tasks.md`/T01 und
+`task-T01.notes.md`. **Hinweis:** `docker-compose.mysql.yml` existiert
+aktuell nicht im Repo trotz Referenz in `CLAUDE.md` Abschnitt 7.1 — der
+MySQL-Lauf erfolgte über einen Ad-hoc-Container; ein eigener Change zum
+Nachrüsten dieses Compose-Files wird empfohlen (nicht Teil dieses
+Changes).
 
 ### Entscheidung 2 — Relation statt eigenes Pivot-Modell
 
