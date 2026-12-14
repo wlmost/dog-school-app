@@ -178,5 +178,80 @@ describe('AnamnesisTemplateImportButton', () => {
       expect(wrapper.emitted('imported')).toBeUndefined()
       expect(wrapper.emitted('error')).toBeUndefined()
     })
+
+    it('bleibt nach einem Dialog-Abbruch nutzbar und zeigt keinen "Importiere..."-Zustand', async () => {
+      mockAuth('trainer')
+      const wrapper = mount(AnamnesisTemplateImportButton)
+
+      const input = wrapper.find('input[type="file"]')
+      Object.defineProperty(input.element, 'files', { value: [], configurable: true })
+      await input.trigger('change')
+      await flushPromises()
+
+      const button = wrapper.find('button')
+      expect(button.attributes('disabled')).toBeUndefined()
+      expect(button.text()).toBe('JSON importieren')
+    })
+  })
+
+  describe('Mehrfacher Import hintereinander', () => {
+    it('importiert eine zweite, andere Datei erfolgreich nach einem bereits abgeschlossenen ersten Import — ohne Neumontage der Komponente', async () => {
+      mockAuth('trainer')
+      const secondTemplate: AnamnesisTemplate = {
+        ...sampleTemplate,
+        id: 43,
+        name: 'Zweite importierte Vorlage',
+      }
+      vi.mocked(anamnesisTemplatesApi.importFromFile)
+        .mockResolvedValueOnce(sampleTemplate)
+        .mockResolvedValueOnce(secondTemplate)
+      const wrapper = mount(AnamnesisTemplateImportButton)
+
+      const input = wrapper.find('input[type="file"]')
+      const firstFile = new File(['{"name":"Erste"}'], 'erste.json', { type: 'application/json' })
+      selectFile(input.element as HTMLInputElement, firstFile)
+      await input.trigger('change')
+      await flushPromises()
+
+      const secondFile = new File(['{"name":"Zweite"}'], 'zweite.json', { type: 'application/json' })
+      selectFile(input.element as HTMLInputElement, secondFile)
+      await input.trigger('change')
+      await flushPromises()
+
+      expect(anamnesisTemplatesApi.importFromFile).toHaveBeenNthCalledWith(1, firstFile)
+      expect(anamnesisTemplatesApi.importFromFile).toHaveBeenNthCalledWith(2, secondFile)
+      expect(wrapper.emitted('imported')).toHaveLength(2)
+      expect(wrapper.emitted('imported')![0]).toEqual([sampleTemplate])
+      expect(wrapper.emitted('imported')![1]).toEqual([secondTemplate])
+      expect(wrapper.find('button').attributes('disabled')).toBeUndefined()
+    })
+
+    it('erlaubt einen erfolgreichen zweiten Import, nachdem der erste Versuch mit einem 422-Fehler fehlgeschlagen ist', async () => {
+      mockAuth('trainer')
+      vi.mocked(anamnesisTemplatesApi.importFromFile)
+        .mockRejectedValueOnce({
+          isAxiosError: true,
+          response: { status: 422, data: { message: 'Die Datei enthält kein gültiges JSON.' } },
+        })
+        .mockResolvedValueOnce(sampleTemplate)
+      const wrapper = mount(AnamnesisTemplateImportButton)
+
+      const input = wrapper.find('input[type="file"]')
+      const brokenFile = new File(['not valid json'], 'broken.json', { type: 'application/json' })
+      selectFile(input.element as HTMLInputElement, brokenFile)
+      await input.trigger('change')
+      await flushPromises()
+
+      expect(wrapper.emitted('error')).toHaveLength(1)
+
+      const validFile = new File(['{"name":"Test"}'], 'template.json', { type: 'application/json' })
+      selectFile(input.element as HTMLInputElement, validFile)
+      await input.trigger('change')
+      await flushPromises()
+
+      expect(anamnesisTemplatesApi.importFromFile).toHaveBeenCalledTimes(2)
+      expect(wrapper.emitted('imported')).toHaveLength(1)
+      expect(wrapper.emitted('imported')![0]).toEqual([sampleTemplate])
+    })
   })
 })
