@@ -274,3 +274,75 @@ it('fuehrt beim auflisten zu keiner zusaetzlichen query pro freigegebener vorlag
 
     expect($queryCountForFiveSharedTemplates)->toBe($queryCountForOneSharedTemplate);
 });
+
+// T08: Ergänzungen (Tester-Agent) — zusätzliche Edge-Cases
+
+it('zeigt eine an mehrere trainer freigegebene vorlage fuer jeden freigegebenen trainer genau einmal an', function () {
+    $this->template->sharedWithTrainers()->sync([$this->trainerB->id, $this->trainerC->id]);
+
+    $responseB = $this->actingAs($this->trainerB)->getJson('/api/v1/anamnesis-templates');
+    $responseC = $this->actingAs($this->trainerC)->getJson('/api/v1/anamnesis-templates');
+
+    $responseB->assertOk();
+    $responseC->assertOk();
+
+    $matchesForB = collect($responseB->json('data'))->filter(fn ($item) => $item['id'] === $this->template->id);
+    $matchesForC = collect($responseC->json('data'))->filter(fn ($item) => $item['id'] === $this->template->id);
+
+    expect($matchesForB)->toHaveCount(1);
+    expect($matchesForC)->toHaveCount(1);
+});
+
+it('liefert sharedwithtrainerids als flaches array von integer-ids ohne verschachtelte user-objekte', function () {
+    $this->template->sharedWithTrainers()->sync([$this->trainerB->id, $this->trainerC->id]);
+
+    $response = $this->actingAs($this->trainerA)
+        ->getJson("/api/v1/anamnesis-templates/{$this->template->id}");
+
+    $response->assertOk();
+
+    $sharedIds = $response->json('data.sharedWithTrainerIds');
+
+    expect($sharedIds)->toBeArray();
+    expect($sharedIds)->toEqualCanonicalizing([$this->trainerB->id, $this->trainerC->id]);
+
+    foreach ($sharedIds as $sharedId) {
+        expect($sharedId)->toBeInt();
+    }
+});
+
+it('zeigt einem trainer default-vorlagen, eigene vorlagen und freigegebene vorlagen gemeinsam in der liste an', function () {
+    $defaultTemplate = AnamnesisTemplate::factory()->default()->create(['trainer_id' => null]);
+    $ownTemplate = AnamnesisTemplate::factory()->create([
+        'trainer_id' => $this->trainerB->id,
+        'is_default' => false,
+    ]);
+    $unrelatedTemplate = AnamnesisTemplate::factory()->create([
+        'trainer_id' => $this->trainerC->id,
+        'is_default' => false,
+    ]);
+    $this->template->sharedWithTrainers()->sync([$this->trainerB->id]);
+
+    $response = $this->actingAs($this->trainerB)->getJson('/api/v1/anamnesis-templates');
+
+    $response->assertOk();
+
+    $ids = collect($response->json('data'))->pluck('id');
+
+    expect($ids)->toContain($defaultTemplate->id, $ownTemplate->id, $this->template->id);
+    expect($ids)->not->toContain($unrelatedTemplate->id);
+});
+
+it('laesst die sichtbarkeit fuer customer unveraendert sie sehen weiterhin nur default-vorlagen', function () {
+    $defaultTemplate = AnamnesisTemplate::factory()->default()->create(['trainer_id' => null]);
+    $this->template->sharedWithTrainers()->sync([$this->trainerB->id]);
+
+    $response = $this->actingAs($this->customer)->getJson('/api/v1/anamnesis-templates');
+
+    $response->assertOk();
+
+    $ids = collect($response->json('data'))->pluck('id');
+
+    expect($ids)->toContain($defaultTemplate->id);
+    expect($ids)->not->toContain($this->template->id);
+});

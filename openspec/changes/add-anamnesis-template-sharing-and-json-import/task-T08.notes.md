@@ -127,3 +127,15 @@ Changes, unabhängig von T08). Exit-Code des Gesamtlaufs: 0.
 - `backend/app/Policies/AnamnesisTemplatePolicy.php` (Sichtbarkeits-
   Erweiterung bereits aus T02 vorhanden).
 - `routes/api.php` (keine neue Route in T08).
+
+## Nachtrag (Review-Korrektur)
+
+Der Reviewer (`task-T08.review.md`) bemängelte zu Recht eine Antwortformat-
+Inkonsistenz: `store()`/`import()`/`update()` luden `sharedWithTrainers`
+nicht, wodurch `sharedWithTrainerIds` in deren Responses für niemanden
+erschien — auch nicht für den Eigentümer-Trainer, der es laut
+`AnamnesisTemplateResource` eigentlich sehen dürfte. Nur `show()` und
+`syncShares()` luden die Relation. Fix: `load([..., 'sharedWithTrainers'])`
+in `store()`, `import()` und `update()` ergänzt, analog zu `show()`/
+`syncShares()`. Verifiziert mit `composer qa` — weiterhin 972 passed, 3
+skipped, keine Regressionen.

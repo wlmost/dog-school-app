@@ -85,7 +85,7 @@ class AnamnesisTemplateController extends Controller
         $this->authorize('create', AnamnesisTemplate::class);
 
         $template = $this->createTemplateWithQuestions($request->validatedSnakeCase(), $request->user());
-        $template->load(['trainer', 'questions']);
+        $template->load(['trainer', 'questions', 'sharedWithTrainers']);
 
         return (new AnamnesisTemplateResource($template))
             ->response()
@@ -112,7 +112,7 @@ class AnamnesisTemplateController extends Controller
         }
 
         $template = $this->createTemplateWithQuestions($data, $request->user());
-        $template->load(['trainer', 'questions']);
+        $template->load(['trainer', 'questions', 'sharedWithTrainers']);
 
         return (new AnamnesisTemplateResource($template))
             ->response()
@@ -182,7 +182,7 @@ class AnamnesisTemplateController extends Controller
             }
         });
 
-        $anamnesisTemplate->load(['trainer', 'questions']);
+        $anamnesisTemplate->load(['trainer', 'questions', 'sharedWithTrainers']);
 
         return new AnamnesisTemplateResource($anamnesisTemplate);
     }
