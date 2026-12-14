@@ -82,16 +82,16 @@
   `::validatedSnakeCase()` vollständig entfernt (kein `is_default`-Update
   nach Erstellung mehr möglich).
 - **Akzeptanzkriterien:**
-  - [ ] `POST /anamnesis-templates` mit `isDefault: true` im Body (als
+  - [x] `POST /anamnesis-templates` mit `isDefault: true` im Body (als
         Trainer) führt **nicht** zu `is_default = true` in der DB.
-  - [ ] `PUT /anamnesis-templates/{id}` mit `isDefault: true` im Body
+  - [x] `PUT /anamnesis-templates/{id}` mit `isDefault: true` im Body
         (als Trainer, Eigentümer) ändert `is_default` **nicht**.
-  - [ ] `POST /anamnesis-templates` mit mehr als 100 Fragen → HTTP 422.
-  - [ ] Bestehende Tests zu `questions`-Sync (siehe
+  - [x] `POST /anamnesis-templates` mit mehr als 100 Fragen → HTTP 422.
+  - [x] Bestehende Tests zu `questions`-Sync (siehe
         `specs/anamnesis-template-management/spec.md`) bleiben grün —
         das Mapping-Verhalten für `questions[]` ändert sich inhaltlich
         nicht, nur der Ort der Definition.
-  - [ ] Kein verbleibender Codepfad liest `isDefault`/`is_default` direkt
+  - [x] Kein verbleibender Codepfad liest `isDefault`/`is_default` direkt
         aus einem Request-Body (`composer stan`/Review bestätigt).
 
 ## 3. Backend — Teil A: JSON-Upload

@@ -149,6 +149,43 @@ test('trainer can create template with questions', function () {
     expect($template->questions->first()->question_text)->toBe('What is your dog\'s age?');
 });
 
+test('isDefault in the create payload does not set is_default on the new template', function () {
+    // T03: `isDefault` is no longer part of `AnamnesisTemplatePayload::rules()` —
+    // a trainer cannot elevate a template to a global default via the request body.
+    $data = [
+        'name' => 'Attempted Default Template',
+        'isDefault' => true,
+    ];
+
+    $response = $this->actingAs($this->trainer)
+        ->postJson('/api/v1/anamnesis-templates', $data);
+
+    $response->assertCreated();
+
+    $this->assertDatabaseHas('anamnesis_templates', [
+        'name' => 'Attempted Default Template',
+        'is_default' => false,
+    ]);
+});
+
+test('creating a template with more than 100 questions is rejected', function () {
+    // T03: `AnamnesisTemplatePayload::rules()` adds `'questions' => ['array', 'max:100']`.
+    $questions = array_map(fn (int $i) => [
+        'questionText' => "Question {$i}",
+        'questionType' => 'text',
+        'order' => $i,
+    ], range(1, 101));
+
+    $response = $this->actingAs($this->trainer)
+        ->postJson('/api/v1/anamnesis-templates', [
+            'name' => 'Too Many Questions',
+            'questions' => $questions,
+        ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['questions']);
+});
+
 test('customer cannot create template', function () {
     $data = [
         'name' => 'Unauthorized Template',
@@ -450,6 +487,26 @@ it('synchronisiert erstellte, geänderte und gelöschte fragen in einem einzigen
 
     // Delete-Semantik: ausgelassene, unbeantwortete Frage wurde gelöscht
     $this->assertDatabaseMissing('anamnesis_questions', ['id' => $questionToRemove->id]);
+});
+
+test('isDefault in the update payload does not change is_default on the template', function () {
+    // T03: `isDefault` is no longer part of `AnamnesisTemplatePayload::rules()` —
+    // an owning trainer cannot elevate their own template to a global default
+    // after creation.
+    $template = AnamnesisTemplate::factory()->create([
+        'trainer_id' => $this->trainer->id,
+        'is_default' => false,
+    ]);
+
+    $response = $this->actingAs($this->trainer)
+        ->putJson("/api/v1/anamnesis-templates/{$template->id}", ['isDefault' => true]);
+
+    $response->assertOk();
+
+    $this->assertDatabaseHas('anamnesis_templates', [
+        'id' => $template->id,
+        'is_default' => false,
+    ]);
 });
 
 test('trainer cannot update another trainers template', function () {
