@@ -39,10 +39,14 @@ class AnamnesisTemplateController extends Controller
         // Role-based filtering
         $user = $request->user();
         if ($user->isTrainer()) {
-            // Trainer sees default templates and their own templates
+            // Trainer sees default templates, their own templates, and
+            // templates shared with them. The relation itself is
+            // deliberately not eager-loaded here (see `show()`) to avoid
+            // an additional query per row.
             $query->where(function ($q) use ($user) {
                 $q->where('is_default', true)
-                    ->orWhere('trainer_id', $user->id);
+                    ->orWhere('trainer_id', $user->id)
+                    ->orWhereHas('sharedWithTrainers', fn ($sq) => $sq->where('users.id', $user->id));
             });
         } elseif ($user->isCustomer()) {
             // Customers only see default templates (for information)
@@ -152,7 +156,7 @@ class AnamnesisTemplateController extends Controller
     {
         $this->authorize('view', $anamnesisTemplate);
 
-        $anamnesisTemplate->load(['trainer', 'questions', 'responses']);
+        $anamnesisTemplate->load(['trainer', 'questions', 'responses', 'sharedWithTrainers']);
 
         return new AnamnesisTemplateResource($anamnesisTemplate);
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\AnamnesisTemplate;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 uses()->group('api', 'anamnesis');
@@ -192,4 +193,84 @@ it('erlaubt dem eigentuemer-trainer aktuell auch die freigabe an sich selbst', f
 
     expect($this->template->fresh()->sharedWithTrainers->pluck('id')->all())
         ->toBe([$this->trainerA->id]);
+});
+
+// T08: Sichtbarkeitserweiterung in index() + AnamnesisTemplateResource
+
+it('zeigt trainer b eine ihm freigegebene vorlage von trainer a in der liste an', function () {
+    $this->template->sharedWithTrainers()->sync([$this->trainerB->id]);
+
+    $response = $this->actingAs($this->trainerB)->getJson('/api/v1/anamnesis-templates');
+
+    $response->assertOk();
+    expect(collect($response->json('data'))->pluck('id'))->toContain($this->template->id);
+});
+
+it('zeigt trainer c die vorlage nicht an wenn sie ihm nicht freigegeben wurde', function () {
+    $this->template->sharedWithTrainers()->sync([$this->trainerB->id]);
+
+    $response = $this->actingAs($this->trainerC)->getJson('/api/v1/anamnesis-templates');
+
+    $response->assertOk();
+    expect(collect($response->json('data'))->pluck('id'))->not->toContain($this->template->id);
+});
+
+it('enthaelt sharedwithtrainerids fuer den eigentuemer-trainer beim abruf einer einzelnen vorlage', function () {
+    $this->template->sharedWithTrainers()->sync([$this->trainerB->id, $this->trainerC->id]);
+
+    $response = $this->actingAs($this->trainerA)
+        ->getJson("/api/v1/anamnesis-templates/{$this->template->id}");
+
+    $response->assertOk();
+    expect(collect($response->json('data.sharedWithTrainerIds')))
+        ->toContain($this->trainerB->id, $this->trainerC->id);
+});
+
+it('enthaelt sharedwithtrainerids auch fuer einen admin beim abruf einer einzelnen vorlage', function () {
+    $defaultTemplate = AnamnesisTemplate::factory()->default()->create([
+        'trainer_id' => null,
+    ]);
+
+    $response = $this->actingAs($this->admin)
+        ->getJson("/api/v1/anamnesis-templates/{$defaultTemplate->id}");
+
+    $response->assertOk()
+        ->assertJsonPath('data.sharedWithTrainerIds', []);
+});
+
+it('enthaelt kein sharedwithtrainerids feld fuer einen freigegebenen, aber nicht-eigentuemer trainer', function () {
+    $this->template->sharedWithTrainers()->sync([$this->trainerB->id]);
+
+    $response = $this->actingAs($this->trainerB)
+        ->getJson("/api/v1/anamnesis-templates/{$this->template->id}");
+
+    $response->assertOk()
+        ->assertJsonMissingPath('data.sharedWithTrainerIds');
+});
+
+it('fuehrt beim auflisten zu keiner zusaetzlichen query pro freigegebener vorlage', function () {
+    $this->template->sharedWithTrainers()->sync([$this->trainerB->id]);
+
+    DB::enableQueryLog();
+    $this->actingAs($this->trainerB)->getJson('/api/v1/anamnesis-templates')->assertOk();
+    $queryCountForOneSharedTemplate = count(DB::getQueryLog());
+    DB::flushQueryLog();
+    DB::disableQueryLog();
+
+    // Fixture-Aufbau bewusst außerhalb des Query-Logs, damit nur die
+    // beiden eigentlichen `index()`-Requests verglichen werden.
+    $additionalSharedTemplates = AnamnesisTemplate::factory()->count(4)->create([
+        'trainer_id' => $this->trainerA->id,
+        'is_default' => false,
+    ]);
+    foreach ($additionalSharedTemplates as $additionalTemplate) {
+        $additionalTemplate->sharedWithTrainers()->attach($this->trainerB->id);
+    }
+
+    DB::enableQueryLog();
+    $this->actingAs($this->trainerB)->getJson('/api/v1/anamnesis-templates')->assertOk();
+    $queryCountForFiveSharedTemplates = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    expect($queryCountForFiveSharedTemplates)->toBe($queryCountForOneSharedTemplate);
 });

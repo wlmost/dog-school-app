@@ -221,17 +221,17 @@
   **Kein zusätzlicher Lese-Endpunkt** für den Freigabe-Status — das
   Frontend nutzt den bestehenden `show()`-Response.
 - **Akzeptanzkriterien:**
-  - [ ] Trainer B sieht eine ihm freigegebene Vorlage von Trainer A in
+  - [x] Trainer B sieht eine ihm freigegebene Vorlage von Trainer A in
         `GET /anamnesis-templates` (Liste).
-  - [ ] Trainer C (ohne Freigabe) sieht dieselbe Vorlage **nicht** in der
+  - [x] Trainer C (ohne Freigabe) sieht dieselbe Vorlage **nicht** in der
         Liste.
-  - [ ] `GET /anamnesis-templates/{id}` für den Eigentümer-Trainer
+  - [x] `GET /anamnesis-templates/{id}` für den Eigentümer-Trainer
         enthält `sharedWithTrainerIds` mit den aktuell freigegebenen
         Trainer-IDs.
-  - [ ] `GET /anamnesis-templates/{id}` für einen Nicht-Eigentümer
+  - [x] `GET /anamnesis-templates/{id}` für einen Nicht-Eigentümer
         (auch wenn ihm freigegeben) enthält **kein**
         `sharedWithTrainerIds`-Feld.
-  - [ ] `GET /anamnesis-templates` (Liste) führt durch die Änderung zu
+  - [x] `GET /anamnesis-templates` (Liste) führt durch die Änderung zu
         **keiner** zusätzlichen Query pro Zeile (N+1-Check im Test oder
         manuelle Query-Log-Prüfung).
 
