@@ -145,22 +145,22 @@
   Parser aus T04, fängt `AnamnesisTemplateImportException` und liefert
   HTTP 422 mit der Fehlermeldung.
 - **Akzeptanzkriterien:**
-  - [ ] Admin lädt valide JSON-Datei hoch → HTTP 201, `trainer_id =
+  - [x] Admin lädt valide JSON-Datei hoch → HTTP 201, `trainer_id =
         null`, `is_default = true`.
-  - [ ] Trainer lädt valide JSON-Datei hoch → HTTP 201, `trainer_id =
+  - [x] Trainer lädt valide JSON-Datei hoch → HTTP 201, `trainer_id =
         <eigene ID>`, `is_default = false`.
-  - [ ] Customer lädt JSON-Datei hoch → HTTP 403 (`create`-Policy
+  - [x] Customer lädt JSON-Datei hoch → HTTP 403 (`create`-Policy
         verweigert).
-  - [ ] Datei > 1 MB → HTTP 422 (Validierungsfehler auf `file`).
-  - [ ] Datei mit ungültigem JSON-Inhalt → HTTP 422 mit verständlicher
+  - [x] Datei > 1 MB → HTTP 422 (Validierungsfehler auf `file`).
+  - [x] Datei mit ungültigem JSON-Inhalt → HTTP 422 mit verständlicher
         Fehlermeldung (keine 500er).
-  - [ ] Nach dem Request existiert **keine** Datei im Storage-Verzeichnis
+  - [x] Nach dem Request existiert **keine** Datei im Storage-Verzeichnis
         (`Storage::disk(...)->allFiles()` im Test bleibt unverändert/leer
         — Regressionsschutz gegen versehentliches `Storage::put()`).
-  - [ ] `POST /anamnesis-templates` (bestehender Endpunkt) funktioniert
+  - [x] `POST /anamnesis-templates` (bestehender Endpunkt) funktioniert
         nach dem Refactoring unverändert für Trainer und neu auch für
         Admin (vorher 403 für Admin, siehe T02).
-  - [ ] `composer qa` (lint + stan + compat-check + pest) läuft grün.
+  - [x] `composer qa` (lint + stan + compat-check + pest) läuft grün.
 
 ## 4. Backend — Teil B: Freigabe-Modell
 

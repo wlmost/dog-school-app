@@ -227,13 +227,15 @@ it('lehnt auch beim aktualisieren einer vorlage mehr als 100 fragen ab', functio
         ->assertJsonValidationErrors(['questions']);
 });
 
-it('setzt is_default beim admin-erstellten template nicht auf true wenn isDefault im create-payload gesetzt ist', function () {
-    // T03 gilt rollenunabhängig: `isDefault` ist aus `AnamnesisTemplatePayload::rules()`
-    // entfernt, unabhängig davon, ob der Request von einem Trainer oder einem
-    // Admin kommt (die rollenbasierte serverseitige Ableitung ist erst T05-Scope).
+it('leitet is_default/trainer_id beim admin-erstellten template ausschließlich aus der rolle ab, nicht aus dem payload', function () {
+    // T05: `createTemplateWithQuestions()` setzt `trainer_id`/`is_default`
+    // ausschließlich serverseitig aus `$user->isAdmin()` ab. `isDefault` ist
+    // ohnehin kein Teil von `AnamnesisTemplatePayload::rules()` (T03) und wird
+    // hier bewusst zusätzlich mit `false` gesendet, um zu belegen, dass das
+    // Ergebnis unabhängig vom Payload-Wert immer `is_default = true` ist.
     $data = [
         'name' => 'Admin Attempted Default Template',
-        'isDefault' => true,
+        'isDefault' => false,
     ];
 
     $response = $this->actingAs($this->admin)
@@ -243,7 +245,8 @@ it('setzt is_default beim admin-erstellten template nicht auf true wenn isDefaul
 
     $this->assertDatabaseHas('anamnesis_templates', [
         'name' => 'Admin Attempted Default Template',
-        'is_default' => false,
+        'trainer_id' => null,
+        'is_default' => true,
     ]);
 });
 
