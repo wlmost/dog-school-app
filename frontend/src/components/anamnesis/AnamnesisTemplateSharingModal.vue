@@ -32,7 +32,7 @@
           <p class="mt-2 text-gray-500 dark:text-gray-400">Lade Trainerliste...</p>
         </div>
 
-        <div v-else-if="selectableTrainers.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
+        <div v-else-if="!error && selectableTrainers.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
           Keine weiteren Trainer verfügbar.
         </div>
 

@@ -96,6 +96,19 @@ describe('AnamnesisTemplateSharingModal', () => {
     })
   })
 
+  describe('Fehler beim Laden der Trainerliste', () => {
+    it('zeigt nur die Fehlermeldung an, nicht zusätzlich den "Keine weiteren Trainer verfügbar"-Platzhalter', async () => {
+      vi.mocked(apiClient.get).mockRejectedValue({
+        isAxiosError: true,
+        response: { status: 500, data: {} },
+      })
+      const wrapper = await openModal()
+
+      expect(wrapper.text()).toContain('Die Trainerliste konnte nicht geladen werden.')
+      expect(wrapper.text()).not.toContain('Keine weiteren Trainer verfügbar.')
+    })
+  })
+
   describe('Auswahländerung', () => {
     it('aktualisiert die Auswahl, wenn ein zusätzlicher Trainer angehakt wird', async () => {
       mockTrainerOptions()

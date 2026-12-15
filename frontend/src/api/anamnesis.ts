@@ -157,7 +157,6 @@ export const anamnesisTemplatesApi = {
     const newTemplate = {
       name: `${template.data.data.name} (Kopie)`,
       description: template.data.data.description,
-      isDefault: false,
       questions: questions.data.data.map((q, index) => ({
         questionText: q.questionText,
         questionType: q.questionType,
