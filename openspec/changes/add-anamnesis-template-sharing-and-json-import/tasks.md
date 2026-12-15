@@ -352,10 +352,14 @@
   Reine Werte-Assertions (z. B. Pivot-Inhalt, Exception-Nachrichten) über
   Pest `expect()`.
 - **Akzeptanzkriterien:**
-  - [ ] Jedes Akzeptanzkriterium aus T02, T05, T07, T08 hat mindestens
+  - [x] Jedes Akzeptanzkriterium aus T02, T05, T07, T08 hat mindestens
         einen zugehörigen automatisierten Testfall.
-  - [ ] `composer test` läuft vollständig grün.
-  - [ ] `docker compose -f docker-compose.yml -f docker-compose.mysql.yml up -d`
+  - [x] `composer test` läuft vollständig grün.
+  - [x] `docker compose -f docker-compose.yml -f docker-compose.mysql.yml up -d`
         + `php artisan migrate:fresh` + `composer test` läuft ebenfalls
         vollständig grün (DB-Portabilitäts-Test, `CLAUDE.md` Abschnitt
-        7.1, wegen T01).
+        7.1, wegen T01). **Hinweis:** `docker-compose.mysql.yml` existiert
+        nicht im Repo (siehe `task-T01.notes.md`); verifiziert stattdessen
+        mit einem äquivalenten, nicht-committeten MySQL-8.0-Container im
+        selben Docker-Netzwerk wie der Projekt-`php`-Container — siehe
+        `task-T13.notes.md`.
