@@ -55,7 +55,7 @@ Erstellt Template + optional verschachtelte Fragen, in einer DB-Transaktion. `tr
   "questions": [
     {
       "questionText": "string, required",
-      "questionType": "text|textarea|select|multiselect|checkbox|radio|file, required",
+      "questionType": "text|textarea|select|checkbox|radio|file, required",
       "options": ["string", "..."],
       "isRequired": "boolean",
       "order": "integer, min:0"

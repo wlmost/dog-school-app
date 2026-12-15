@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\AnamnesisTemplate;
 use App\Models\Invoice;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -219,4 +220,67 @@ test('dog_registration_requests table exists with required columns', function ()
         'status', 'reviewed_by', 'reviewed_at',
         'created_at', 'updated_at',
     ]))->toBeTrue();
+});
+
+// remove-multiselect-question-type T01 (M2): die neue Migration entfernt
+// 'multiselect' aus der question_type-Enum, bleibt aber über down()
+// reversibel (siehe design.md Entscheidung 2). Dieser Test spiegelt das
+// Vorgehen des 'document_type backfill ...'-Tests oben (Artisan::call mit
+// --path auf genau eine Migration), um down() tatsächlich automatisiert
+// statt nur manuell (siehe task-T01.notes.md) zu verifizieren.
+it('stellt multiselect als gültigen question_type wieder her wenn die enum-entfernungs-migration zurückgerollt wird', function () {
+    $migrationPath = 'database/migrations/2026_12_15_143000_remove_multiselect_from_anamnesis_questions_question_type.php';
+
+    Artisan::call('migrate:rollback', ['--path' => $migrationPath, '--force' => true]);
+
+    $template = AnamnesisTemplate::factory()->create();
+
+    $questionId = DB::table('anamnesis_questions')->insertGetId([
+        'template_id' => $template->id,
+        'question_text' => 'Rollback restores multiselect?',
+        'question_type' => 'multiselect',
+        'is_required' => false,
+        'order' => 0,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(DB::table('anamnesis_questions')->where('id', $questionId)->value('question_type'))->toBe('multiselect');
+
+    // Zurück in den Ziel-Zustand bringen, bevor der Test endet: Zeile
+    // entfernen (sonst greift der Annahme-Guard aus up()) und die Migration
+    // erneut anwenden.
+    DB::table('anamnesis_questions')->where('id', $questionId)->delete();
+    Artisan::call('migrate', ['--path' => $migrationPath, '--force' => true]);
+});
+
+// remove-multiselect-question-type T01 (M2): die in up() aufgerufene
+// abortIfMultiselectRowsExist()-Guard (design.md Entscheidung 3) bricht
+// die Migration ab, statt verbleibende multiselect-Zeilen stillschweigend
+// zu verändern oder zu verwerfen — bisher nur manuell gegen Postgres und
+// MySQL verifiziert (siehe task-T01.notes.md), hier automatisiert auf dem
+// Testtreiber (SQLite) abgesichert.
+it('bricht die enum-entfernungs-migration ab wenn noch eine multiselect-zeile existiert', function () {
+    $migrationPath = 'database/migrations/2026_12_15_143000_remove_multiselect_from_anamnesis_questions_question_type.php';
+
+    Artisan::call('migrate:rollback', ['--path' => $migrationPath, '--force' => true]);
+
+    $template = AnamnesisTemplate::factory()->create();
+    DB::table('anamnesis_questions')->insert([
+        'template_id' => $template->id,
+        'question_text' => 'Guard aborts migration?',
+        'question_type' => 'multiselect',
+        'is_required' => false,
+        'order' => 0,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    expect(fn () => Artisan::call('migrate', ['--path' => $migrationPath, '--force' => true]))
+        ->toThrow(RuntimeException::class, "question_type='multiselect'");
+
+    // Aufräumen, damit die Testdatenbank für nachfolgende Tests wieder im
+    // migrierten Ziel-Zustand ist (Guard würde sonst erneut greifen).
+    DB::table('anamnesis_questions')->where('question_type', 'multiselect')->delete();
+    Artisan::call('migrate', ['--path' => $migrationPath, '--force' => true]);
 });
