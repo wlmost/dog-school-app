@@ -231,6 +231,60 @@ Keine. Alle Tests sind grün — die bereits vorhandenen 2 neuen
 Validierungs-Tests, die 2 vom Tester ergänzten Migrations-Tests, und die
 volle Bestandssuite.
 
+## Re-Test nach Review-Korrektur (Commit `4998e8f`)
+
+**Auftrag:** Prüfen, ob die Stil-Korrektur aus `4998e8f` ("fix(remove-multiselect-question-type): T01 review findings") die Testlogik meiner beiden `DatabaseStructureTest.php`-Tests unangetastet ließ, komplette Suite erneut ausführen, und die beiden vom Entwickler ergänzten `AnamnesisTemplateApiTest.php`-Tests nach derselben Korrektur gegenprüfen.
+
+**1. Diff-Prüfung (`git show 4998e8f -- backend/tests/Feature/DatabaseStructureTest.php`):**
+
+Wichtiger Befund zur Einordnung: `git log --oneline -- backend/tests/Feature/DatabaseStructureTest.php` zeigt, dass diese Datei im Repo nur von zwei Commits berührt wurde — `3ffb9cb` (ein anderer, unabhängiger Change) und `4998e8f`. Meine beiden Migrations-Tests erscheinen in der Git-Historie dieser Datei **ausschließlich** in `4998e8f`, und zwar bereits als `it(...)` mit deutscher Beschreibung (komplett additiv, keine `-`-Zeilen für die beiden Test-Bodies). Das bedeutet: Meine ursprüngliche `test()`+Englisch-Fassung wurde nie als eigener Commit ins Repo übernommen — sie lag nur im Arbeitsverzeichnis, als der Entwickler `4998e8f` erstellt hat, der die Umbenennung alle vier Tests (2 API + 2 Migration) in einem Commit mit erledigt hat. Der `test-report.md`-Commit `a6e4efa` (der die alten `test()`+Englisch-Namen dokumentiert) wurde danach committet, ohne den Bericht an die bereits erfolgte Umbenennung anzupassen — daher die scheinbare Diskrepanz zwischen Bericht und Code.
+
+Inhaltlich (Assertions/Ablauf) sind beide Tests identisch zu meiner ursprünglichen Fassung geblieben:
+- `it('stellt multiselect als gültigen question_type wieder her wenn die enum-entfernungs-migration zurückgerollt wird', ...)`: gleicher Ablauf — `migrate:rollback` über `--path`, `AnamnesisTemplate::factory()->create()`, `insertGetId` mit `question_type = 'multiselect'`, `expect(...)->toBe('multiselect')`, Aufräumen (`delete` + erneutes `migrate`). Keine Assertion entfernt oder verändert.
+- `it('bricht die enum-entfernungs-migration ab wenn noch eine multiselect-zeile existiert', ...)`: gleicher Ablauf — Fixture mit `multiselect`-Zeile, `expect(fn () => Artisan::call('migrate', ...))->toThrow(RuntimeException::class, "question_type='multiselect'")`, identische Exception-Klasse und identischer Nachrichten-Teilstring wie zuvor, anschließendes Aufräumen. Keine Assertion entfernt oder verändert.
+
+**Befund: Testlogik unverändert, ausschließlich Stil (Funktionsname `test()` → `it()`, Beschreibung Englisch → Deutsch) korrigiert.** Kein Hinweis auf eine versehentliche Verwässerung der Assertions.
+
+Für `backend/tests/Feature/AnamnesisTemplateApiTest.php` zeigt der Diff ebenfalls eine reine Umbenennung ohne jede Änderung am Testkörper:
+```diff
+-test('rejects multiselect as question type when creating template', function () {
++it('weist multiselect als fragetyp beim erstellen eines templates zurück', function () {
+...
+-test('rejects multiselect as question type when updating template', function () {
++it('weist multiselect als fragetyp beim aktualisieren eines templates zurück', function () {
+```
+Nur die Zeile mit der Testdeklaration geändert, der restliche Testkörper (Payload, `postJson`/`putJson`, `assertJsonValidationErrors(['questions.0.questionType'])`) ist laut Diff unverändert.
+
+**2. Volle Backend-Testsuite (`docker compose exec php composer test`):**
+
+```
+WARN  Tests\Concurrency\Domain\Invoice\InvoiceDunningRecorderConcurrencyTest (1 Test, SQLite-bedingt übersprungen)
+WARN  Tests\Concurrency\Domain\Payment\InvoicePaymentRecorderConcurrencyTest (2 Tests, SQLite-bedingt übersprungen)
+
+Tests:    3 skipped, 976 passed (3051 assertions)
+Duration: 34.89s
+```
+
+Weiterhin **alle grün** — identische Zahlen (976 passed, 3 skipped) wie beim ursprünglichen Testlauf vor der Stil-Korrektur. Die 3 Skips sind unverändert die bereits dokumentierten Concurrency-Tests, kein Zusammenhang mit T01 oder der Stil-Korrektur.
+
+**3. Gezielter Lauf der vier betroffenen Tests:**
+
+```
+PASS  Tests\Feature\DatabaseStructureTest
+ ✓ it stellt multiselect als gültigen question_type wieder her wenn di…   0.04s
+ ✓ it bricht die enum-entfernungs-migration ab wenn noch eine multisel…   0.04s
+
+PASS  Tests\Feature\AnamnesisTemplateApiTest
+ ✓ it weist multiselect als fragetyp beim erstellen eines templates zu…   0.02s
+ ✓ it weist multiselect als fragetyp beim aktualisieren eines template…   0.02s
+
+Tests:    65 passed (197 assertions)   [kombinierter Lauf beider Dateien]
+```
+
+Alle vier nach der Stil-Korrektur weiterhin grün.
+
+**Ergebnis:** Status bleibt **alle-gruen**. Die Stil-Korrektur in `4998e8f` hat die Testlogik nicht beschädigt — es handelt sich ausschließlich um eine Umbenennung/Übersetzung der Testdeklaration, keine Änderung an Arrange/Act/Assert.
+
 ## Offene Punkte / Hinweise für Reviewer
 
 1. **Stil-Abweichung `test()` statt `it()`** in beiden vom Entwickler

@@ -24,3 +24,32 @@
 - **DRY-Konsolidierung:** `AnamnesisTemplatePayload::QUESTION_TYPES` wird tatsächlich an beiden Stellen verwendet (`AnamnesisTemplatePayload.php:49` via `self::QUESTION_TYPES`, `UpdateAnamnesisTemplateRequest.php:46` via `AnamnesisTemplatePayload::QUESTION_TYPES`) — keine dritte, verbliebene Duplikat-Werteliste im Backend gefunden (`grep -rn "text,textarea,select" backend/app` liefert nur diese eine Konstantendefinition).
 - **Tests — Abdeckung und Status:** Beide neuen Tests decken POST und PUT ab, erwarten korrekt HTTP 422 mit `assertJsonValidationErrors(['questions.0.questionType'])`, nutzen Laravel-Style-HTTP-Assertions (kein `expect($response->status())`), `actingAs($this->trainer)` statt direktem `Auth::login()`, und sind in der bestehenden `uses()->group('api', 'anamnesis')`-Datei korrekt verortet. Selbst ausgeführt: `vendor/bin/pest --filter=multiselect` → 2/2 grün; voller Testlauf der Datei `vendor/bin/pest tests/Feature/AnamnesisTemplateApiTest.php` → 40/40 grün (inkl. des unveränderten `'validates question types'`-Tests), bestätigt reale Ausführung von `recreateTableSqlite()` auf SQLite.
 - **Dokumentation:** `backend/docs/api-anamnesis.md:58` korrekt ohne `multiselect` aktualisiert; Grep-Gegenprobe (`grep -rn "multiselect" backend/`) bestätigt, dass außerhalb der historischen/`down()`-Stellen keine aktive Referenz mehr existiert.
+
+---
+
+## Re-Review nach Korrektur (Commit `4998e8f`)
+
+**Gesamtempfehlung:** ok
+
+### Muss-Befund (Test-Stil) — behoben
+
+- `git show 4998e8f -- backend/tests/Feature/AnamnesisTemplateApiTest.php` zeigt: beide Tests wurden minimal-invasiv umgestellt — nur die Funktionssignatur-Zeile geändert (`test('rejects multiselect as question type when creating template', ...)` → `it('weist multiselect als fragetyp beim erstellen eines templates zurück', ...)` bei Zeile 762 bzw. analog bei Zeile 785 für den Update-Fall), Testkörper/Logik unverändert.
+- Der direkt davorliegende Bestandstest `'validates question types'` (`backend/tests/Feature/AnamnesisTemplateApiTest.php:742`) ist im Diff **nicht** enthalten — per `git show`/`git diff cea5425 4998e8f` bestätigt. Kein Scope-Creep.
+- Die zwei vom Tester in `backend/tests/Feature/DatabaseStructureTest.php:227` und `:253` ergänzten Tests sind ebenfalls bereits als `it('stellt multiselect als gültigen question_type wieder her wenn die enum-entfernungs-migration zurückgerollt wird', ...)` bzw. `it('bricht die enum-entfernungs-migration ab wenn noch eine multiselect-zeile existiert', ...)` committet — deutsche, dritte-Person-Indikativ-Beschreibung mit Verb, wie von `TESTING.md` Abschnitt 2.1 gefordert.
+- Verifikation durch tatsächliche Testausführung (nicht nur Diff-Lektüre), in der Docker-Umgebung: `docker compose exec -T php vendor/bin/pest --filter=multiselect` → alle 4 betroffenen Tests grün (`AnamnesisTemplateApiTest`: 2/2, `DatabaseStructureTest`: 2/2, 9 Assertions, 0.82s). `grep -n "uses()->group" backend/tests/Feature/AnamnesisTemplateApiTest.php backend/tests/Feature/DatabaseStructureTest.php` bestätigt, dass die Group-Zeile in der API-Testdatei unverändert vorhanden ist (`'api', 'anamnesis'`); `DatabaseStructureTest.php` hatte nie eine Group-Zeile (Bestand, mehrere fachfremde Domänen) — laut `TESTING.md`-Kopfzeile ("Bestand wird nicht rückwirkend angepasst") keine Pflichtkorrektur, und der Entwickler hat diese Abwägung in `task-T01.notes.md` ("Review-Korrekturen") nachvollziehbar begründet (Boy-Scout-Regel ist "darf", keine Datei-weite Gruppen-Zeile für eine fachlich gemischte Datei einführen).
+- Damit ist der Muss-Befund vollständig behoben.
+
+### Sollte-Befund (`RuntimeException` statt Domänen-Exception) — Entscheidung dokumentiert, akzeptiert
+
+- `task-T01.notes.md`, Abschnitt "Review-Korrekturen" → Unterabschnitt "Entscheidung zum Sollte-Befund" enthält eine explizite, begründete Entscheidung, bei `RuntimeException` zu bleiben: (1) der Guard hat keine Catch-Stelle, die von einem spezifischen Typ profitieren würde (anders als die genannten Beispiele `InvoiceDunningLevelExceededException`), (2) kein einziges der bestehenden Migrationsdateien im Projekt wirft überhaupt eine Exception — kein Wiederverwendungs-Präzedenzfall, (3) CLAUDE.md Abschnitt 6 zielt laut Entwickler auf wiederverwendeten Anwendungscode (Services/Models/Controllers), nicht auf Migrations-Infrastrukturcode, (4) YAGNI — bei zweitem Anwendungsfall leicht nachrüstbar.
+- Diese Begründung ist nachvollziehbar und in sich konsistent mit den bereits im ursprünglichen Review verifizierten Fakten (kein Exception-Präzedenzfall in `backend/database/migrations/`, siehe Lob-Abschnitt oben). Die Entscheidung war laut Aufgabenstellung keine Pflichtkorrektur ("kann diskutiert werden") — sie wurde dokumentiert und mit einem Argument versehen, das über ein bloßes "lassen wir so" hinausgeht. Akzeptiert, kein weiterer Handlungsbedarf.
+
+### Zusätzliche Tool-Verifikation (erneut, nach der Korrektur)
+
+- `docker compose exec -T php vendor/bin/pint --test` → `PASS` (346 Dateien, inkl. der beiden geänderten Testdateien).
+- `docker compose exec -T php vendor/bin/phpstan analyse` → `[OK] No errors` (220/220).
+- `docker compose exec -T php vendor/bin/pest --filter=multiselect` → 4/4 grün (siehe oben).
+
+### Fazit
+
+Beide Befunde aus dem ursprünglichen Review sind abgearbeitet: der Muss-Befund ist behoben und verifiziert, der Sollte-Befund ist eine dokumentierte, akzeptable Design-Entscheidung. Keine neuen Befunde in diesem Re-Review. **Gesamturteil: ok.**
