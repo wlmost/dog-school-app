@@ -182,3 +182,178 @@ describe('Event-Vertrag AnamnesisView <-> echtes AnamnesisTemplateImportButton (
     expect(showSuccess).not.toHaveBeenCalled()
   })
 })
+
+// Integrationstest für T11: den "Freigeben"-Button in `AnamnesisView.vue`
+// (Sichtbarkeitsbedingung `!template.isDefault && template.trainerId ===
+// currentUser?.id`, siehe `tasks.md` T11 und `task-T11.notes.md`) sowie den
+// kompletten Pfad Button-Klick -> `openSharingModal()` -> echtes
+// `AnamnesisTemplateSharingModal.vue` (kein Stub) -> `syncShares()` ->
+// `handleSharingSaved()`. Nur die hier nicht relevanten Geschwister-Modals
+// bleiben gestubbt (identisches Muster wie oben).
+describe('"Freigeben"-Button-Sichtbarkeit und Integration AnamnesisView <-> echtes AnamnesisTemplateSharingModal', () => {
+  const ownNonDefaultTemplate: AnamnesisTemplate = {
+    id: 2,
+    trainerId: 5,
+    name: 'Eigene Welpen-Anamnese',
+    description: null,
+    isDefault: false,
+    createdAt: '2026-01-01T10:00:00.000000Z',
+    updatedAt: '2026-01-01T10:00:00.000000Z',
+    sharedWithTrainerIds: [7],
+  }
+
+  const ownDefaultTemplate: AnamnesisTemplate = {
+    id: 3,
+    // Fachlich wäre eine Default-Vorlage normalerweise trainerId: null;
+    // hier bewusst trainerId: 5 gesetzt, um die isDefault-Bedingung isoliert
+    // von der Eigentümer-Bedingung zu prüfen (siehe Akzeptanzkriterium 1).
+    trainerId: 5,
+    name: 'Standard-Vorlage',
+    description: null,
+    isDefault: true,
+    createdAt: '2026-01-01T10:00:00.000000Z',
+    updatedAt: '2026-01-01T10:00:00.000000Z',
+  }
+
+  const foreignNonDefaultTemplate: AnamnesisTemplate = {
+    id: 4,
+    trainerId: 99,
+    name: 'Fremde Vorlage von Trainer 99',
+    description: null,
+    isDefault: false,
+    createdAt: '2026-01-01T10:00:00.000000Z',
+    updatedAt: '2026-01-01T10:00:00.000000Z',
+  }
+
+  const trainerOptions = [
+    { id: 5, firstName: 'Eigener', lastName: 'Trainer', fullName: 'Eigener Trainer' },
+    { id: 7, firstName: 'Bert', lastName: 'Berger', fullName: 'Bert Berger' },
+  ]
+
+  function mockApiGetForSharing(opts: {
+    templates: AnamnesisTemplate[]
+    templatesAfterSave?: AnamnesisTemplate[]
+    templateDetail?: AnamnesisTemplate
+    templateDetailError?: unknown
+  }): void {
+    templatesCallCount = 0
+    vi.mocked(apiClient.get).mockImplementation(((url: string) => {
+      if (url === '/api/v1/anamnesis-templates') {
+        templatesCallCount++
+        const data = templatesCallCount === 1 ? opts.templates : (opts.templatesAfterSave ?? opts.templates)
+        return Promise.resolve({ data: { data } })
+      }
+      if (url === '/api/v1/anamnesis-responses') {
+        return Promise.resolve({ data: { data: [] } })
+      }
+      if (url === '/api/v1/dogs') {
+        return Promise.resolve({ data: { data: [] } })
+      }
+      if (url === '/api/v1/trainers/options') {
+        return Promise.resolve({ data: { data: trainerOptions } })
+      }
+      if (/^\/api\/v1\/anamnesis-templates\/\d+$/.test(url)) {
+        if (opts.templateDetailError) {
+          return Promise.reject(opts.templateDetailError)
+        }
+        return Promise.resolve({ data: { data: opts.templateDetail } })
+      }
+      return Promise.reject(new Error(`unerwartete URL im Test: ${url}`))
+    }) as any)
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockTrainerAuth()
+  })
+
+  it('zeigt den "Freigeben"-Button nur bei der eigenen, nicht-default Vorlage — nicht bei der fremden Vorlage', async () => {
+    mockApiGetForSharing({ templates: [ownNonDefaultTemplate, foreignNonDefaultTemplate] })
+    const wrapper = await mountView()
+
+    const shareButtons = wrapper.findAll('button[title="Freigeben"]')
+    expect(shareButtons).toHaveLength(1)
+    expect(wrapper.text()).toContain(ownNonDefaultTemplate.name)
+    expect(wrapper.text()).toContain(foreignNonDefaultTemplate.name)
+  })
+
+  it('zeigt den "Freigeben"-Button nicht bei einer eigenen Default-Vorlage', async () => {
+    mockApiGetForSharing({ templates: [ownDefaultTemplate] })
+    const wrapper = await mountView()
+
+    // Default-Vorlagen laufen über den "Standard-Vorlagen"-Tab.
+    const defaultTab = wrapper.findAll('nav button').find(b => b.text() === 'Standard-Vorlagen')
+    expect(defaultTab, 'Tab "Standard-Vorlagen" muss gefunden werden').toBeDefined()
+    await defaultTab!.trigger('click')
+
+    expect(wrapper.text()).toContain(ownDefaultTemplate.name)
+    expect(wrapper.find('button[title="Freigeben"]').exists()).toBe(false)
+  })
+
+  it('lädt beim Klick auf "Freigeben" frische Freigabe-Details über GET show() und öffnet das echte Modal vorbefüllt', async () => {
+    mockApiGetForSharing({
+      templates: [ownNonDefaultTemplate],
+      templateDetail: ownNonDefaultTemplate,
+    })
+    const wrapper = await mountView()
+
+    await wrapper.find('button[title="Freigeben"]').trigger('click')
+    await flushPromises()
+
+    expect(apiClient.get).toHaveBeenCalledWith(`/api/v1/anamnesis-templates/${ownNonDefaultTemplate.id}`)
+    expect(apiClient.get).toHaveBeenCalledWith('/api/v1/trainers/options')
+
+    // Das echte Modal ist jetzt offen und die vorab freigegebenen Trainer
+    // (sharedWithTrainerIds: [7]) sind vorausgewählt.
+    expect(wrapper.find('.fixed').exists()).toBe(true)
+    const checkboxes = wrapper.findAll('input[type="checkbox"]')
+    const checkedValues = checkboxes
+      .filter(c => (c.element as HTMLInputElement).checked)
+      .map(c => Number((c.element as HTMLInputElement).value))
+    expect(checkedValues).toEqual([7])
+  })
+
+  it('zeigt bei einem Fehler beim Laden der Freigabe-Details eine Fehlermeldung an und öffnet das Modal nicht', async () => {
+    const loadError = { isAxiosError: true, response: { status: 403, data: { message: 'Keine Berechtigung.' } } }
+    mockApiGetForSharing({
+      templates: [ownNonDefaultTemplate],
+      templateDetailError: loadError,
+    })
+    const wrapper = await mountView()
+
+    await wrapper.find('button[title="Freigeben"]').trigger('click')
+    await flushPromises()
+
+    expect(handleApiError).toHaveBeenCalledWith(loadError, 'Fehler beim Laden der Freigabe-Details')
+    expect(wrapper.find('.fixed').exists()).toBe(false)
+  })
+
+  it('speichert die Freigabe über das echte Modal, lädt die Vorlagenliste neu, zeigt eine Erfolgsmeldung und schließt das Modal', async () => {
+    const sharedTemplateAfterSave: AnamnesisTemplate = { ...ownNonDefaultTemplate, sharedWithTrainerIds: [7] }
+    mockApiGetForSharing({
+      templates: [ownNonDefaultTemplate],
+      templatesAfterSave: [sharedTemplateAfterSave],
+      templateDetail: ownNonDefaultTemplate,
+    })
+    vi.mocked(apiClient.put).mockResolvedValueOnce({ data: { data: sharedTemplateAfterSave } })
+    const wrapper = await mountView()
+
+    await wrapper.find('button[title="Freigeben"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.fixed').exists()).toBe(true)
+
+    await wrapper.find('button.bg-indigo-600').trigger('click')
+    await flushPromises()
+
+    expect(apiClient.put).toHaveBeenCalledWith(
+      `/api/v1/anamnesis-templates/${ownNonDefaultTemplate.id}/shares`,
+      { trainerIds: [7] }
+    )
+    expect(templatesCallCount).toBe(2)
+    expect(showSuccess).toHaveBeenCalledWith(
+      'Freigabe gespeichert',
+      'Die Freigabe wurde erfolgreich aktualisiert'
+    )
+    expect(wrapper.find('.fixed').exists()).toBe(false)
+  })
+})
