@@ -171,6 +171,16 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
               </svg>
             </button>
+            <button
+              v-if="!template.isDefault && template.trainerId === currentUser?.id"
+              @click="openSharingModal(template)"
+              class="btn btn-secondary text-sm"
+              title="Freigeben"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+              </svg>
+            </button>
           </div>
         </div>
       </div>
@@ -198,6 +208,14 @@
       @close="showTemplateModal = false"
       @saved="handleTemplateSaved"
     />
+
+    <!-- Template Sharing Modal -->
+    <AnamnesisTemplateSharingModal
+      :is-open="showSharingModal"
+      :template="sharingTemplate"
+      @close="closeSharingModal"
+      @saved="handleSharingSaved"
+    />
   </div>
 </template>
 
@@ -208,8 +226,13 @@ import AnamnesisFormModal from '@/components/anamnesis/AnamnesisFormModal.vue'
 import AnamnesisDetailModal from '@/components/anamnesis/AnamnesisDetailModal.vue'
 import AnamnesisTemplateFormModal from '@/components/anamnesis/AnamnesisTemplateFormModal.vue'
 import AnamnesisTemplateImportButton from '@/components/anamnesis/AnamnesisTemplateImportButton.vue'
+import AnamnesisTemplateSharingModal from '@/components/anamnesis/AnamnesisTemplateSharingModal.vue'
 import apiClient from '@/api/client'
+import { useAuthStore } from '@/stores/auth'
 import { handleApiError, showSuccess } from '@/utils/errorHandler'
+
+const authStore = useAuthStore()
+const currentUser = computed(() => authStore.user)
 
 const loadingTemplates = ref(true)
 const loadingResponses = ref(true)
@@ -218,8 +241,10 @@ const filterCompleted = ref('')
 const showFormModal = ref(false)
 const showDetailModal = ref(false)
 const showTemplateModal = ref(false)
+const showSharingModal = ref(false)
 const selectedResponse = ref<AnamnesisResponse | null>(null)
 const selectedTemplate = ref<AnamnesisTemplate | null>(null)
+const sharingTemplate = ref<AnamnesisTemplate | null>(null)
 const templateTab = ref<'custom' | 'default'>('custom')
 const responses = ref<AnamnesisResponse[]>([])
 const templates = ref<AnamnesisTemplate[]>([])
@@ -363,6 +388,30 @@ async function handleTemplateSaved() {
   await loadTemplates()
   showTemplateModal.value = false
   selectedTemplate.value = null
+}
+
+async function openSharingModal(template: AnamnesisTemplate) {
+  try {
+    // Die Listen-Antwort (index()) enthält kein sharedWithTrainerIds (siehe
+    // T08) — die aktuellen Freigaben werden daher frisch über show() geladen,
+    // analog zu openTemplateModal() oben.
+    sharingTemplate.value = await anamnesisTemplatesApi.getById(template.id)
+  } catch (error) {
+    handleApiError(error, 'Fehler beim Laden der Freigabe-Details')
+    return
+  }
+  showSharingModal.value = true
+}
+
+function closeSharingModal() {
+  showSharingModal.value = false
+  sharingTemplate.value = null
+}
+
+async function handleSharingSaved() {
+  await loadTemplates()
+  showSuccess('Freigabe gespeichert', 'Die Freigabe wurde erfolgreich aktualisiert')
+  closeSharingModal()
 }
 
 async function handleTemplateImported(template: AnamnesisTemplate) {

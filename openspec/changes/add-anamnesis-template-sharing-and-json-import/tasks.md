@@ -308,17 +308,17 @@
   (Precedent für `currentUser`: `CustomerFormModal.vue:262-263`,
   `useAuthStore()` + `computed(() => authStore.user)`).
 - **Akzeptanzkriterien:**
-  - [ ] Button erscheint nur bei eigenen, nicht-default Vorlagen.
-  - [ ] Modal zeigt die aktuell freigegebenen Trainer vorausgewählt an
+  - [x] Button erscheint nur bei eigenen, nicht-default Vorlagen.
+  - [x] Modal zeigt die aktuell freigegebenen Trainer vorausgewählt an
         (lädt dafür vorab `GET /anamnesis-templates/{id}` analog zu
         `openTemplateModal()`, `AnamnesisView.vue:344-356`).
-  - [ ] Speichern aktualisiert die Freigabe serverseitig und schließt
+  - [x] Speichern aktualisiert die Freigabe serverseitig und schließt
         das Modal.
-  - [ ] Fehlerfall (z. B. 403/422) zeigt eine verständliche Meldung,
+  - [x] Fehlerfall (z. B. 403/422) zeigt eine verständliche Meldung,
         ohne das Modal unkontrolliert zu schließen.
-  - [ ] Vitest-Komponententest deckt Vorbefüllung, Auswahländerung und
+  - [x] Vitest-Komponententest deckt Vorbefüllung, Auswahländerung und
         Speichern ab.
-  - [ ] `npm run build` läuft ohne Warnings.
+  - [x] `npm run build` läuft ohne Warnings.
 
 ### T12: Totes `isDefault`-Feld aus `AnamnesisTemplateFormModal.vue` entfernen
 - **Agent:** dev-typescript
