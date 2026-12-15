@@ -758,3 +758,47 @@ test('validates question types', function () {
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['questions.0.questionType']);
 });
+
+test('rejects multiselect as question type when creating template', function () {
+    // multiselect was listed in the DB enum but never implemented anywhere
+    // in the stack (model, frontend editor, fill-in form) — removed as a
+    // valid questionType, see openspec/changes/remove-multiselect-question-type.
+    $data = [
+        'name' => 'Test Template',
+        'questions' => [
+            [
+                'questionText' => 'Test Question',
+                'questionType' => 'multiselect',
+                'isRequired' => true,
+                'order' => 0,
+            ],
+        ],
+    ];
+
+    $response = $this->actingAs($this->trainer)
+        ->postJson('/api/v1/anamnesis-templates', $data);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['questions.0.questionType']);
+});
+
+test('rejects multiselect as question type when updating template', function () {
+    $template = AnamnesisTemplate::factory()->create(['trainer_id' => $this->trainer->id]);
+
+    $data = [
+        'questions' => [
+            [
+                'questionText' => 'Test Question',
+                'questionType' => 'multiselect',
+                'isRequired' => true,
+                'order' => 0,
+            ],
+        ],
+    ];
+
+    $response = $this->actingAs($this->trainer)
+        ->putJson("/api/v1/anamnesis-templates/{$template->id}", $data);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['questions.0.questionType']);
+});

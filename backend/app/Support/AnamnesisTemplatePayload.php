@@ -19,6 +19,19 @@ namespace App\Support;
 class AnamnesisTemplatePayload
 {
     /**
+     * Single source of truth for valid `questionType` values, shared by
+     * this class' own `rules()` and by `UpdateAnamnesisTemplateRequest::rules()`,
+     * which needs the same value list but with `required_with:questions`
+     * instead of `required`. Deliberately untyped (no `const string`) —
+     * typed class constants are a PHP 8.3 feature, unsupported on the
+     * project's PHP 8.2 minimum target (see `CLAUDE.md` Abschnitt 4.1).
+     *
+     * `multiselect` is intentionally absent: it was listed in the DB enum
+     * but never implemented anywhere in the stack (see proposal.md).
+     */
+    public const QUESTION_TYPES = 'text,textarea,select,checkbox,radio,file';
+
+    /**
      * Validation rules for the common template fields.
      *
      * Deliberately excludes `isDefault` — `is_default` is derived
@@ -34,7 +47,7 @@ class AnamnesisTemplatePayload
             'description' => ['nullable', 'string'],
             'questions' => ['array', 'max:100'],
             'questions.*.questionText' => ['required', 'string'],
-            'questions.*.questionType' => ['required', 'string', 'in:text,textarea,select,multiselect,checkbox,radio,file'],
+            'questions.*.questionType' => ['required', 'string', 'in:'.self::QUESTION_TYPES],
             'questions.*.options' => ['nullable', 'array'],
             'questions.*.options.*' => ['string'],
             'questions.*.isRequired' => ['boolean'],

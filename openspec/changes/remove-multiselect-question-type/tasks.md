@@ -56,45 +56,45 @@
      die Entfernung dokumentieren — keine aktiven `in:`-Regeln, kein
      Doku-Treffer mehr in `backend/docs/`.
 - **Akzeptanzkriterien:**
-  - [ ] `php artisan migrate` läuft fehlerfrei in der lokalen
+  - [x] `php artisan migrate` läuft fehlerfrei in der lokalen
         Postgres-Docker-Umgebung; der tatsächlich von Postgres vergebene
         CHECK-Constraint-Name wurde verifiziert (z. B. via `psql`/`\d
         anamnesis_questions`) und stimmt mit dem in der Migration
         verwendeten Namen überein, oder die Migration wurde entsprechend
         angepasst.
-  - [ ] Migration läuft fehlerfrei gegen MySQL (siehe `design.md`,
+  - [x] Migration läuft fehlerfrei gegen MySQL (siehe `design.md`,
         Risks — `docker-compose.mysql.yml` existiert aktuell nicht im
         Repo; Verifikation analog zum Vorgänger-Change über einen
         Ad-hoc-MySQL-8.0-Container, identische Parameter wie die
         CI-Matrix).
-  - [ ] `composer test` (SQLite, Standard-Testtreiber laut
+  - [x] `composer test` (SQLite, Standard-Testtreiber laut
         `backend/phpunit.xml`) läuft fehlerfrei inklusive
         `php artisan migrate:fresh` vor dem Testlauf.
-  - [ ] `down()` (Wiederherstellung von `multiselect` in der Enum)
+  - [x] `down()` (Wiederherstellung von `multiselect` in der Enum)
         funktioniert auf allen drei Treibern.
-  - [ ] Ein manuell in die Test-DB eingefügter
+  - [x] Ein manuell in die Test-DB eingefügter
         `question_type = 'multiselect'`-Datensatz lässt `up()` mit einer
         Exception abbrechen, statt die Zeile stillschweigend zu
         verändern oder zu verwerfen (Nachweis des Annahme-Guards, siehe
         `design.md` Entscheidung 3).
-  - [ ] `AnamnesisTemplatePayload::QUESTION_TYPES` existiert, ist
+  - [x] `AnamnesisTemplatePayload::QUESTION_TYPES` existiert, ist
         untypisiert, und wird sowohl von `AnamnesisTemplatePayload::rules()`
         als auch von `UpdateAnamnesisTemplateRequest::rules()`
         referenziert — kein ausgeschriebener `in:`-String mehr an zwei
         Stellen.
-  - [ ] Neuer Test: `POST /api/v1/anamnesis-templates` mit
+  - [x] Neuer Test: `POST /api/v1/anamnesis-templates` mit
         `questionType: 'multiselect'` → HTTP 422,
         `assertJsonValidationErrors(['questions.0.questionType'])`.
-  - [ ] Neuer Test: `PUT /api/v1/anamnesis-templates/{id}` mit
+  - [x] Neuer Test: `PUT /api/v1/anamnesis-templates/{id}` mit
         `questionType: 'multiselect'` → HTTP 422,
         `assertJsonValidationErrors(['questions.0.questionType'])`.
-  - [ ] Bestehender Test `'validates question types'`
+  - [x] Bestehender Test `'validates question types'`
         (`'invalid-type'`) bleibt unverändert grün.
-  - [ ] `backend/docs/api-anamnesis.md` nennt `multiselect` nicht mehr
+  - [x] `backend/docs/api-anamnesis.md` nennt `multiselect` nicht mehr
         als gültigen `questionType`-Wert.
-  - [ ] `composer qa` (lint + stan + compat-check + pest) läuft ohne
+  - [x] `composer qa` (lint + stan + compat-check + pest) läuft ohne
         neue Fehler durch; `composer compat-check` bestätigt insbesondere,
         dass die neue Konstante kein PHP-8.3-Typed-Class-Constant ist.
-  - [ ] `task-T01.notes.md` dokumentiert den real verifizierten
+  - [x] `task-T01.notes.md` dokumentiert den real verifizierten
         Postgres-Constraint-Namen und den Weg des MySQL-Testlaufs (analog
         zur Dokumentationspflicht aus dem Vorgänger-Change).
