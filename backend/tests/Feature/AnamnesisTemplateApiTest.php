@@ -759,7 +759,7 @@ test('validates question types', function () {
         ->assertJsonValidationErrors(['questions.0.questionType']);
 });
 
-test('rejects multiselect as question type when creating template', function () {
+it('weist multiselect als fragetyp beim erstellen eines templates zurück', function () {
     // multiselect was listed in the DB enum but never implemented anywhere
     // in the stack (model, frontend editor, fill-in form) — removed as a
     // valid questionType, see openspec/changes/remove-multiselect-question-type.
@@ -782,7 +782,7 @@ test('rejects multiselect as question type when creating template', function () 
         ->assertJsonValidationErrors(['questions.0.questionType']);
 });
 
-test('rejects multiselect as question type when updating template', function () {
+it('weist multiselect als fragetyp beim aktualisieren eines templates zurück', function () {
     $template = AnamnesisTemplate::factory()->create(['trainer_id' => $this->trainer->id]);
 
     $data = [

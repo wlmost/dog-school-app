@@ -138,6 +138,59 @@ im Repo existiert — bekannte offene Triage, nicht Teil dieser Task)
   PHP-8.3-Typed-Class-Constant ist (keine eigene Fehlermeldung, kein
   `const string`).
 
+## Review-Korrekturen
+
+Nach `task-T01.review.md` (Muss-Befund) und `task-T01.test-report.md`
+(ergänzend) wurden folgende Korrekturen vorgenommen:
+
+- **`backend/tests/Feature/AnamnesisTemplateApiTest.php`**: Die zwei neuen
+  Tests `'rejects multiselect as question type when creating template'`
+  und `'rejects multiselect as question type when updating template'`
+  wurden auf `it(...)` mit deutscher, dritte-Person-Indikativ-Beschreibung
+  umgestellt (`it('weist multiselect als fragetyp beim erstellen eines
+  templates zurück', ...)` bzw. "… beim aktualisieren …"). Der direkt
+  danebenliegende, unveränderte Bestandstest `'validates question types'`
+  wurde bewusst **nicht** angefasst (kein Scope-Creep, TESTING.md-Kopfzeile:
+  "Bestand wird nicht rückwirkend angepasst").
+- **`backend/tests/Feature/DatabaseStructureTest.php`**: Die zwei vom
+  Tester ergänzten Tests (Rollback- und Guard-Verifikation für die neue
+  Migration) wurden ebenfalls geprüft und wichen tatsächlich vom
+  TESTING.md-Standard für neue Tests ab (`test(...)` + englische
+  Beschreibung). Umgestellt auf `it('stellt multiselect als gültigen
+  question_type wieder her wenn die enum-entfernungs-migration
+  zurückgerollt wird', ...)` bzw. `it('bricht die
+  enum-entfernungs-migration ab wenn noch eine multiselect-zeile
+  existiert', ...)`. Der restliche Bestand dieser Datei (`test(...)`-Stil,
+  keine `uses()->group(...)`-Zeile) bleibt unverändert — Boy-Scout-Regel
+  gilt nur für die beiden tatsächlich neuen Tests, nicht für die gesamte
+  Datei; eine Gruppen-Zeile für eine Datei, die mehrere fachlich
+  unabhängige Domänen abdeckt, würde das `--group=`-Filtering verfälschen
+  (siehe Begründung des Testers in `task-T01.test-report.md`).
+- Beide Testdateien waren laut Tester bewusst noch nicht committet —
+  als Teil dieser Korrektur mit committet.
+
+**Entscheidung zum Sollte-Befund (generische `RuntimeException` in der
+Migration):** Bei `RuntimeException` (SPL-Standard) belassen, keine eigene
+Domänen-Exception-Klasse eingeführt. Begründung:
+- `abortIfMultiselectRowsExist()` ist ein einmaliger Guard *innerhalb einer
+  Migrationsdatei*, nicht Anwendungscode, der von einem Controller/Service
+  aufgerufen und auf einen spezifischen Exception-Typ hin behandelt wird.
+  Die Exception verlässt den `artisan migrate`-Prozess ungefangen — es gibt
+  keine Catch-Stelle, die von einem eigenen Typ profitieren würde (anders
+  als z. B. `InvoiceDunningLevelExceededException`, die von einem Controller
+  gefangen und in eine HTTP-Antwort übersetzt wird).
+  - Kein einziges der 50+ bestehenden Migrationsdateien im Projekt wirft
+    überhaupt eine Exception (per Grep bestätigt, siehe Review) — eine neue
+    Exception-Klasse für genau diesen einen Guard hätte keinen
+    Wiederverwendungs-Präzedenzfall und keinen zweiten Aufrufer.
+  - CLAUDE.md Abschnitt 6 ("eigene Exception-Klassen pro Domäne") zielt auf
+    wiederverwendeten Anwendungscode-Pfade (Services, Models, Controllers)
+    ab; eine Migrations-Guard-Prüfung ist eher Infrastruktur-/Tooling-Code
+    als Domänenlogik.
+  - YAGNI: Sollte ein künftiger Migrations-Guard dasselbe Muster
+    wiederverwenden wollen, ist eine gemeinsame Exception-Klasse dann mit
+    echtem zweitem Anwendungsfall leicht nachrüstbar.
+
 ## Offene Punkte für Reviewer/Tester
 
 - Keine funktionalen offenen Punkte. Der in `verification.md` als
