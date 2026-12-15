@@ -47,12 +47,17 @@ it('weist eine doppelte freigabe fuer dieselbe vorlage und denselben trainer per
         'updated_at' => now(),
     ]);
 
-    expect(fn () => DB::table('anamnesis_template_shares')->insert([
+    // In einen Savepoint wrappen (DB::transaction() innerhalb der von
+    // RefreshDatabase bereits offenen Transaktion): Unter Postgres poisoned
+    // ein fehlschlagendes Statement sonst die gesamte Testtransaktion, sodass
+    // die Assertion danach mit SQLSTATE 25P02 fehlschlaegt, obwohl die
+    // erwartete Exception korrekt geworfen wurde.
+    expect(fn () => DB::transaction(fn () => DB::table('anamnesis_template_shares')->insert([
         'anamnesis_template_id' => $this->template->id,
         'trainer_id' => $this->trainer->id,
         'created_at' => now(),
         'updated_at' => now(),
-    ]))->toThrow(QueryException::class);
+    ])))->toThrow(QueryException::class);
 
     $this->assertDatabaseCount('anamnesis_template_shares', 1);
 });
