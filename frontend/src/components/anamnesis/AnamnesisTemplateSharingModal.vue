@@ -142,6 +142,7 @@ async function loadTrainers() {
     const response = await apiClient.get('/api/v1/trainers/options')
     trainers.value = response.data.data || response.data
   } catch (err: unknown) {
+    trainers.value = []
     error.value = extractErrorMessage(err, 'Die Trainerliste konnte nicht geladen werden.')
   } finally {
     loadingTrainers.value = false

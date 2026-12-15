@@ -189,3 +189,90 @@ describe('anamnesisTemplatesApi.syncShares', () => {
     await expect(anamnesisTemplatesApi.syncShares(9, [4, 5])).rejects.toBe(networkError)
   })
 })
+
+describe('anamnesisTemplatesApi.duplicate', () => {
+  const originalTemplate: AnamnesisTemplate = {
+    ...sampleTemplate,
+    id: 20,
+    trainerId: 3,
+    name: 'Welpen-Anamnese',
+    description: 'Für Welpen bis 6 Monate',
+    isDefault: false,
+  }
+
+  const originalQuestions = [
+    { id: 101, templateId: 20, questionText: 'Frage 1', questionType: 'text', isRequired: true, order: 0, options: null, helpText: null },
+    { id: 102, templateId: 20, questionText: 'Frage 2', questionType: 'select', isRequired: false, order: 5, options: ['a', 'b'], helpText: null },
+  ]
+
+  const duplicatedTemplate: AnamnesisTemplate = {
+    ...originalTemplate,
+    id: 21,
+    name: 'Welpen-Anamnese (Kopie)',
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(apiClient.get).mockImplementation(async (url: unknown) => {
+      if (url === '/api/v1/anamnesis-templates/20') {
+        return { data: { data: originalTemplate } }
+      }
+      if (url === '/api/v1/anamnesis-templates/20/questions') {
+        return { data: { data: originalQuestions } }
+      }
+      throw new Error(`unerwartete URL in GET-Mock: ${String(url)}`)
+    })
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { data: duplicatedTemplate } })
+  })
+
+  it('lädt sowohl die Vorlage als auch deren Fragen über die id', async () => {
+    await anamnesisTemplatesApi.duplicate(20)
+
+    expect(apiClient.get).toHaveBeenCalledWith('/api/v1/anamnesis-templates/20')
+    expect(apiClient.get).toHaveBeenCalledWith('/api/v1/anamnesis-templates/20/questions')
+  })
+
+  it('postet den Namen mit "(Kopie)"-Suffix und die unveränderte Beschreibung', async () => {
+    await anamnesisTemplatesApi.duplicate(20)
+
+    const [url, body] = vi.mocked(apiClient.post).mock.calls[0]!
+    expect(url).toBe('/api/v1/anamnesis-templates')
+    expect(body).toMatchObject({
+      name: 'Welpen-Anamnese (Kopie)',
+      description: 'Für Welpen bis 6 Monate',
+    })
+  })
+
+  // Regressionstest für den T11/T12-Review-Fix: anamnesisTemplatesApi.duplicate()
+  // schickte bislang ein totes `isDefault: false` mit, obwohl das Backend das
+  // Feld beim Anlegen ignoriert (siehe task-T11-T12-followup.notes.md).
+  it('sendet kein isDefault-Feld im Payload', async () => {
+    await anamnesisTemplatesApi.duplicate(20)
+
+    const [, body] = vi.mocked(apiClient.post).mock.calls[0]!
+    expect(body).not.toHaveProperty('isDefault')
+  })
+
+  it('vergibt den Fragen eine neue, lückenlose Reihenfolge (order) anstelle der ursprünglichen', async () => {
+    await anamnesisTemplatesApi.duplicate(20)
+
+    const [, body] = vi.mocked(apiClient.post).mock.calls[0]!
+    expect((body as { questions: Array<{ order: number }> }).questions.map(q => q.order)).toEqual([0, 1])
+  })
+
+  it('übernimmt questionText, questionType, isRequired und options unverändert aus den Original-Fragen', async () => {
+    await anamnesisTemplatesApi.duplicate(20)
+
+    const [, body] = vi.mocked(apiClient.post).mock.calls[0]!
+    expect((body as { questions: unknown }).questions).toEqual([
+      { questionText: 'Frage 1', questionType: 'text', isRequired: true, options: null, order: 0 },
+      { questionText: 'Frage 2', questionType: 'select', isRequired: false, options: ['a', 'b'], order: 1 },
+    ])
+  })
+
+  it('löst mit der neu erstellten Vorlage auf, unwrapped aus dem data-Envelope', async () => {
+    const result = await anamnesisTemplatesApi.duplicate(20)
+
+    expect(result).toEqual(duplicatedTemplate)
+  })
+})
