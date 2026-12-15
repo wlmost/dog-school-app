@@ -330,10 +330,10 @@
   Backend-Refactoring keine Wirkung mehr und sollte nicht als toter,
   potenziell irreführender Code stehen bleiben (DRY/KISS).
 - **Akzeptanzkriterien:**
-  - [ ] `save()`-Payload enthält kein `isDefault`-Feld mehr.
-  - [ ] Bestehende Vitest-Tests für diese Komponente (falls vorhanden)
+  - [x] `save()`-Payload enthält kein `isDefault`-Feld mehr.
+  - [x] Bestehende Vitest-Tests für diese Komponente (falls vorhanden)
         bleiben grün bzw. werden entsprechend angepasst.
-  - [ ] `npm run build` läuft ohne Warnings.
+  - [x] `npm run build` läuft ohne Warnings.
 
 ## 6. Tests (begleitend, siehe `TESTING.md`)
 

@@ -105,7 +105,6 @@ export const anamnesisTemplatesApi = {
   async createTemplate(data: {
     name: string
     description: string | null
-    isDefault: boolean
     questions: Array<{
       questionText: string
       questionType: string
