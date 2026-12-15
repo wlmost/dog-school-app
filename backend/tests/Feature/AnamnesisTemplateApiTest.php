@@ -52,10 +52,12 @@ it('listed templates report the correct questions count per template', function 
     expect($countsByTemplateId->get($templateWithFiveQuestions->id))->toBe(5);
 });
 
-test('admin cannot list anamnesis templates', function () {
+test('admin can list anamnesis templates', function () {
+    // T02: viewAny() erlaubt jeder authentifizierten Rolle den Endpunkt;
+    // vorher (Bug) war Admin fälschlich ausgeschlossen (role !== 'admin').
     $response = $this->actingAs($this->admin)->getJson('/api/v1/anamnesis-templates');
 
-    $response->assertForbidden();
+    $response->assertOk();
 });
 
 test('can filter templates by trainer', function () {
@@ -147,6 +149,107 @@ test('trainer can create template with questions', function () {
     expect($template->questions->first()->question_text)->toBe('What is your dog\'s age?');
 });
 
+test('isDefault in the create payload does not set is_default on the new template', function () {
+    // T03: `isDefault` is no longer part of `AnamnesisTemplatePayload::rules()` —
+    // a trainer cannot elevate a template to a global default via the request body.
+    $data = [
+        'name' => 'Attempted Default Template',
+        'isDefault' => true,
+    ];
+
+    $response = $this->actingAs($this->trainer)
+        ->postJson('/api/v1/anamnesis-templates', $data);
+
+    $response->assertCreated();
+
+    $this->assertDatabaseHas('anamnesis_templates', [
+        'name' => 'Attempted Default Template',
+        'is_default' => false,
+    ]);
+});
+
+test('creating a template with more than 100 questions is rejected', function () {
+    // T03: `AnamnesisTemplatePayload::rules()` adds `'questions' => ['array', 'max:100']`.
+    $questions = array_map(fn (int $i) => [
+        'questionText' => "Question {$i}",
+        'questionType' => 'text',
+        'order' => $i,
+    ], range(1, 101));
+
+    $response = $this->actingAs($this->trainer)
+        ->postJson('/api/v1/anamnesis-templates', [
+            'name' => 'Too Many Questions',
+            'questions' => $questions,
+        ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['questions']);
+});
+
+it('akzeptiert genau 100 fragen beim erstellen einer vorlage', function () {
+    // Grenzwert-Test zu `creating a template with more than 100 questions is
+    // rejected`: `max:100` darf 100 Einträge nicht ablehnen (Off-by-one-Schutz).
+    $questions = array_map(fn (int $i) => [
+        'questionText' => "Question {$i}",
+        'questionType' => 'text',
+        'order' => $i,
+    ], range(1, 100));
+
+    $response = $this->actingAs($this->trainer)
+        ->postJson('/api/v1/anamnesis-templates', [
+            'name' => 'Exactly One Hundred Questions',
+            'questions' => $questions,
+        ]);
+
+    $response->assertCreated();
+
+    $template = AnamnesisTemplate::where('name', 'Exactly One Hundred Questions')->first();
+    expect($template->questions)->toHaveCount(100);
+});
+
+it('lehnt auch beim aktualisieren einer vorlage mehr als 100 fragen ab', function () {
+    // `UpdateAnamnesisTemplateRequest::rules()` übernimmt die
+    // `questions`-Basisregel (inkl. `max:100`) von `AnamnesisTemplatePayload::rules()`
+    // ungefiltert (siehe task-T03.notes.md) — Grenze gilt daher auch bei PUT.
+    $template = AnamnesisTemplate::factory()->create(['trainer_id' => $this->trainer->id]);
+    $questions = array_map(fn (int $i) => [
+        'questionText' => "Question {$i}",
+        'questionType' => 'text',
+        'order' => $i,
+    ], range(1, 101));
+
+    $response = $this->actingAs($this->trainer)
+        ->putJson("/api/v1/anamnesis-templates/{$template->id}", [
+            'questions' => $questions,
+        ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['questions']);
+});
+
+it('leitet is_default/trainer_id beim admin-erstellten template ausschließlich aus der rolle ab, nicht aus dem payload', function () {
+    // T05: `createTemplateWithQuestions()` setzt `trainer_id`/`is_default`
+    // ausschließlich serverseitig aus `$user->isAdmin()` ab. `isDefault` ist
+    // ohnehin kein Teil von `AnamnesisTemplatePayload::rules()` (T03) und wird
+    // hier bewusst zusätzlich mit `false` gesendet, um zu belegen, dass das
+    // Ergebnis unabhängig vom Payload-Wert immer `is_default = true` ist.
+    $data = [
+        'name' => 'Admin Attempted Default Template',
+        'isDefault' => false,
+    ];
+
+    $response = $this->actingAs($this->admin)
+        ->postJson('/api/v1/anamnesis-templates', $data);
+
+    $response->assertCreated();
+
+    $this->assertDatabaseHas('anamnesis_templates', [
+        'name' => 'Admin Attempted Default Template',
+        'trainer_id' => null,
+        'is_default' => true,
+    ]);
+});
+
 test('customer cannot create template', function () {
     $data = [
         'name' => 'Unauthorized Template',
@@ -160,7 +263,7 @@ test('customer cannot create template', function () {
 });
 
 test('can view template details with questions', function () {
-    $template = AnamnesisTemplate::factory()->create();
+    $template = AnamnesisTemplate::factory()->create(['trainer_id' => $this->trainer->id]);
     AnamnesisQuestion::factory()->count(3)->create(['template_id' => $template->id]);
 
     $response = $this->actingAs($this->trainer)
@@ -180,13 +283,15 @@ test('can view template details with questions', function () {
         ]);
 });
 
-test('admin cannot view anamnesis template', function () {
+test('admin can view any anamnesis template', function () {
+    // T02: view() erlaubt Admins immer Zugriff, unabhängig vom Eigentümer
+    // (vorher Bug: role !== 'admin' schloss Admins fälschlich aus).
     $template = AnamnesisTemplate::factory()->create();
 
     $response = $this->actingAs($this->admin)
         ->getJson("/api/v1/anamnesis-templates/{$template->id}");
 
-    $response->assertForbidden();
+    $response->assertOk();
 });
 
 test('trainer can update own template', function () {
@@ -367,6 +472,36 @@ it('updating template without the questions key leaves existing questions untouc
     $this->assertDatabaseHas('anamnesis_questions', ['id' => $question->id]);
 });
 
+it('aktualisiert nur die beschreibung wenn name und questions im update-payload fehlen', function () {
+    // Deckt die in task-T03.notes.md dokumentierte Abweichung ab:
+    // `UpdateAnamnesisTemplateRequest::rules()` überschreibt gezielt vier
+    // Schlüssel der Basis-Regeln statt sie 1:1 zu übernehmen, damit `name`
+    // weiterhin `sometimes` bleibt. Ein Payload, der ausschließlich
+    // `description` sendet, darf weder an der Validierung scheitern noch
+    // `name` oder bestehende Fragen verändern.
+    $template = AnamnesisTemplate::factory()->create([
+        'trainer_id' => $this->trainer->id,
+        'name' => 'Unveränderter Name',
+        'description' => 'Alte Beschreibung',
+    ]);
+    $question = AnamnesisQuestion::factory()->create(['template_id' => $template->id]);
+
+    $response = $this->actingAs($this->trainer)
+        ->putJson("/api/v1/anamnesis-templates/{$template->id}", [
+            'description' => 'Neue Beschreibung',
+        ]);
+
+    $response->assertOk()
+        ->assertJsonPath('data.name', 'Unveränderter Name');
+
+    $this->assertDatabaseHas('anamnesis_templates', [
+        'id' => $template->id,
+        'name' => 'Unveränderter Name',
+        'description' => 'Neue Beschreibung',
+    ]);
+    $this->assertDatabaseHas('anamnesis_questions', ['id' => $question->id]);
+});
+
 it('synchronisiert erstellte, geänderte und gelöschte fragen in einem einzigen realistischen frontend-payload', function () {
     // Bildet den tatsächlichen PUT-Payload nach, den
     // AnamnesisTemplateFormModal.vue::save() nach T05 erzeugt (siehe
@@ -448,6 +583,46 @@ it('synchronisiert erstellte, geänderte und gelöschte fragen in einem einzigen
     $this->assertDatabaseMissing('anamnesis_questions', ['id' => $questionToRemove->id]);
 });
 
+test('isDefault in the update payload does not change is_default on the template', function () {
+    // T03: `isDefault` is no longer part of `AnamnesisTemplatePayload::rules()` —
+    // an owning trainer cannot elevate their own template to a global default
+    // after creation.
+    $template = AnamnesisTemplate::factory()->create([
+        'trainer_id' => $this->trainer->id,
+        'is_default' => false,
+    ]);
+
+    $response = $this->actingAs($this->trainer)
+        ->putJson("/api/v1/anamnesis-templates/{$template->id}", ['isDefault' => true]);
+
+    $response->assertOk();
+
+    $this->assertDatabaseHas('anamnesis_templates', [
+        'id' => $template->id,
+        'is_default' => false,
+    ]);
+});
+
+it('ändert is_default nicht wenn ein admin isDefault im update-payload auf eine eigene default-vorlage setzt', function () {
+    // T03 gilt auch für Admins: `AnamnesisTemplatePolicy::update()` erlaubt
+    // einem Admin nur das Update eigener (`trainer_id === null`) Vorlagen —
+    // selbst dort darf `isDefault` aus dem Body `is_default` nicht verändern.
+    $template = AnamnesisTemplate::factory()->create([
+        'trainer_id' => null,
+        'is_default' => false,
+    ]);
+
+    $response = $this->actingAs($this->admin)
+        ->putJson("/api/v1/anamnesis-templates/{$template->id}", ['isDefault' => true]);
+
+    $response->assertOk();
+
+    $this->assertDatabaseHas('anamnesis_templates', [
+        'id' => $template->id,
+        'is_default' => false,
+    ]);
+});
+
 test('trainer cannot update another trainers template', function () {
     $template = AnamnesisTemplate::factory()->create(['trainer_id' => $this->trainer->id]);
 
@@ -521,20 +696,27 @@ test('customer cannot delete template', function () {
     $response->assertForbidden();
 });
 
-test('admin cannot create anamnesis template', function () {
+test('admin can create anamnesis template', function () {
+    // T02: create() erlaubt Admin und Trainer (isAdminOrTrainer()); vorher
+    // (Bug) war Admin fälschlich ausgeschlossen (role === 'trainer' exakt).
+    // Die serverseitige Ableitung von trainer_id/is_default für Admin
+    // (null/true statt der eigenen Admin-ID) ist erst Aufgabe von T05 —
+    // hier wird nur die Policy-Freigabe verifiziert, siehe T05-AC
+    // "POST /anamnesis-templates ... neu auch für Admin (vorher 403 für
+    // Admin, siehe T02)".
     $data = [
         'name' => 'Admin Template',
-        'description' => 'Should not be created',
+        'description' => 'Should now be created',
     ];
 
     $response = $this->actingAs($this->admin)
         ->postJson('/api/v1/anamnesis-templates', $data);
 
-    $response->assertForbidden();
+    $response->assertCreated();
 });
 
 test('can get template questions ordered', function () {
-    $template = AnamnesisTemplate::factory()->create();
+    $template = AnamnesisTemplate::factory()->create(['trainer_id' => $this->trainer->id]);
     AnamnesisQuestion::factory()->create(['template_id' => $template->id, 'order' => 2]);
     AnamnesisQuestion::factory()->create(['template_id' => $template->id, 'order' => 0]);
     AnamnesisQuestion::factory()->create(['template_id' => $template->id, 'order' => 1]);

@@ -1,0 +1,18 @@
+# Review: T01
+
+**Gesamtempfehlung:** nacharbeit-nötig (nur Dokumentation, Code ist ok)
+
+## Muss (blockiert Abnahme)
+_Keine._
+
+## Sollte (vor Merge erledigen, kann diskutiert werden)
+- **[Konsistenz/Dokumentation]** `openspec/changes/add-anamnesis-template-sharing-and-json-import/design.md:341-362` (Teil B, Entscheidung 1) ist nach dem MySQL-Fund nicht aktualisiert worden und widerspricht jetzt dem tatsächlichen Code: Der dortige Codeblock zeigt weiterhin `$table->unique(['anamnesis_template_id', 'trainer_id'])` **ohne** expliziten Index-Namen und behauptet in Zeile 358f. explizit "Die Migration ist damit ohne Plattform-Switch MySQL-**und** Postgres-kompatibel" — das ist durch den eigenen Testlauf des Entwicklers (`task-T01.notes.md:38-51`) widerlegt (Laravels Auto-Name `anamnesis_template_shares_anamnesis_template_id_trainer_id_unique`, 67 Zeichen, überschreitet MySQLs 64-Zeichen-Identifier-Limit). Der Entwickler hat das selbst in den Notes (Zeile 60-65) und unter "Offene Punkte" (Zeile 126-129) als TODO für Architekt/Skeptiker vermerkt, aber `design.md` wurde in diesem Commit nicht angepasst. Das ist genau die in `CLAUDE.md` Abschnitt 7.2 geforderte Architekten-Pflicht bei DB-kritischen Tasks ("der Architekt führt im `design.md` auf, ob die Migration MySQL- und Postgres-kompatibel ist") — der jetzige Stand von `design.md` ist faktisch falsch. Vorschlag: `design.md` Entscheidung 1 um den expliziten Index-Namen und einen kurzen Hinweis auf den MySQL-64-Zeichen-Fund ergänzen (z. B. per Architekt in Schritt 11 der Workflow, oder jetzt direkt per kleinem Folge-Commit), damit der Code-Block in `design.md` 1:1 dem tatsächlichen Code entspricht.
+
+## Könnte (optional, Verbesserung)
+- **[Testbarkeit/Tooling]** Das in den Notes (Zeile 84-95, 130-134) beschriebene Fehlen von `docker-compose.mysql.yml` ist zwar nicht Gegenstand von T01, aber ein wiederkehrendes Risiko: Jeder künftige DB-kritische Task muss sonst wieder einen Ad-hoc-Container von Hand aufsetzen, um `CLAUDE.md` Abschnitt 7.1 zu erfüllen. Empfehlung an Architekt/User: eigenen Triage-Eintrag anlegen (wie vom Entwickler selbst vorgeschlagen).
+
+## Lob
+- Der MySQL-Identifier-Längen-Fix ist korrekt und minimal: expliziter Index-Name (49 Zeichen, `anamnesis_template_shares_template_trainer_unique`) liegt sicher unter MySQLs 64-Zeichen-Limit, ändert nichts an Semantik oder Spalten des Unique-Constraints, und ist im Migrationscode selbst mit einem klaren, nachvollziehbaren Kommentar dokumentiert (`backend/database/migrations/2026_12_14_100000_create_anamnesis_template_shares_table.php:17-26`) — das verhindert, dass derselbe Fehler bei künftigen zusammengesetzten `unique()`-Indizes mit langen Spaltennamen wiederholt wird.
+- Das Testprotokoll in `task-T01.notes.md` ist vorbildlich ehrlich: Statt die fehlende `docker-compose.mysql.yml` zu ignorieren oder den Test zu behaupten, wurde transparent dokumentiert, wie stattdessen real gegen MySQL 8.0 verifiziert wurde (inkl. des tatsächlich aufgetretenen Fehlers vor dem Fix) — das erfüllt den Geist von `CLAUDE.md` Abschnitt 7.1 auch ohne das fehlende Tooling.
+- Migration folgt exakt dem Stil der Nachbar-Migrationen (`backend/database/migrations/2026_08_12_130002_create_invoice_dunnings_table.php`): kein `declare(strict_types=1)` (projektkonform für `database/migrations/`, siehe `CLAUDE.md` Abschnitt 6 — nur für `app/` gefordert), `up()`/`down()`-Docblocks, `dropIfExists()` in `down()`.
+- Keine PHP-8.3/8.4-Verstöße gegen `CLAUDE.md` Abschnitt 4.1, keine verbotenen SQL-Konstrukte gegen Abschnitt 4.2 (ausschließlich `foreignId()->constrained()`, `id()`, `timestamps()`, benannter `unique()`-Index).

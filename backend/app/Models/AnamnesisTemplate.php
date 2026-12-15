@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -17,7 +18,7 @@ use Illuminate\Support\Carbon;
  * Represents a template for anamnesis forms that trainers can create and customize.
  *
  * @property int $id
- * @property int $trainer_id
+ * @property int|null $trainer_id
  * @property string $name
  * @property string|null $description
  * @property bool $is_default
@@ -26,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property-read User $trainer
  * @property-read Collection<int, AnamnesisQuestion> $questions
  * @property-read Collection<int, AnamnesisResponse> $responses
+ * @property-read Collection<int, User> $sharedWithTrainers
  */
 class AnamnesisTemplate extends Model
 {
@@ -79,6 +81,22 @@ class AnamnesisTemplate extends Model
     public function responses(): HasMany
     {
         return $this->hasMany(AnamnesisResponse::class, 'template_id');
+    }
+
+    /**
+     * Get the trainers this template has been explicitly shared with.
+     *
+     * Grants read access only; editing/deleting remains exclusive to the
+     * owning trainer (or admin for their own default templates).
+     */
+    public function sharedWithTrainers(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            User::class,
+            'anamnesis_template_shares',
+            'anamnesis_template_id',
+            'trainer_id'
+        )->withTimestamps();
     }
 
     /**

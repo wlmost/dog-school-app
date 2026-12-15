@@ -150,7 +150,9 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
 
     // Anamnesis Template Management
     Route::apiResource('anamnesis-templates', AnamnesisTemplateController::class);
+    Route::post('/anamnesis-templates/import', [AnamnesisTemplateController::class, 'import']);
     Route::get('/anamnesis-templates/{anamnesisTemplate}/questions', [AnamnesisTemplateController::class, 'questions']);
+    Route::put('/anamnesis-templates/{anamnesisTemplate}/shares', [AnamnesisTemplateController::class, 'syncShares']);
 
     // Anamnesis Response Management
     Route::apiResource('anamnesis-responses', AnamnesisResponseController::class);

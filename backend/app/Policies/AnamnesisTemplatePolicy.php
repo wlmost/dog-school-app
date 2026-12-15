@@ -11,10 +11,14 @@ class AnamnesisTemplatePolicy
 {
     /**
      * Determine whether the user can view any anamnesis templates.
+     *
+     * Every authenticated role may call the endpoint; row-level
+     * visibility is enforced by the controller's own query filtering
+     * (see `AnamnesisTemplateController::index()`), not by this policy.
      */
     public function viewAny(User $user): bool
     {
-        return $user->role !== 'admin';
+        return true;
     }
 
     /**
@@ -22,7 +26,16 @@ class AnamnesisTemplatePolicy
      */
     public function view(User $user, AnamnesisTemplate $anamnesisTemplate): bool
     {
-        return $user->role !== 'admin';
+        if ($user->isAdmin() || $anamnesisTemplate->is_default) {
+            return true;
+        }
+
+        if ($user->isTrainer() && $anamnesisTemplate->trainer_id === $user->id) {
+            return true;
+        }
+
+        return $user->isTrainer()
+            && $anamnesisTemplate->sharedWithTrainers()->where('trainer_id', $user->id)->exists();
     }
 
     /**
@@ -30,7 +43,7 @@ class AnamnesisTemplatePolicy
      */
     public function create(User $user): bool
     {
-        return $user->role === 'trainer';
+        return $user->isAdminOrTrainer();
     }
 
     /**
@@ -38,8 +51,11 @@ class AnamnesisTemplatePolicy
      */
     public function update(User $user, AnamnesisTemplate $anamnesisTemplate): bool
     {
-        // Trainers can only update their own templates
-        return $user->role === 'trainer' && $anamnesisTemplate->trainer_id === $user->id;
+        if ($user->isAdmin()) {
+            return $anamnesisTemplate->trainer_id === null; // nur eigene (Default-)Vorlagen des Admins
+        }
+
+        return $user->isTrainer() && $anamnesisTemplate->trainer_id === $user->id;
     }
 
     /**
@@ -47,7 +63,6 @@ class AnamnesisTemplatePolicy
      */
     public function delete(User $user, AnamnesisTemplate $anamnesisTemplate): bool
     {
-        // Trainers can delete their own templates
-        return $user->role === 'trainer' && $anamnesisTemplate->trainer_id === $user->id;
+        return $this->update($user, $anamnesisTemplate); // identische Eigentümerschaftsregel
     }
 }

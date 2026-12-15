@@ -9,6 +9,9 @@ export interface AnamnesisTemplate {
   questionsCount?: number
   createdAt: string
   updatedAt: string
+  // Only present in the response for the owning trainer or an admin
+  // (see backend/app/Http/Resources/AnamnesisTemplateResource.php).
+  sharedWithTrainerIds?: number[]
 }
 
 export interface AnamnesisQuestion {
@@ -102,7 +105,6 @@ export const anamnesisTemplatesApi = {
   async createTemplate(data: {
     name: string
     description: string | null
-    isDefault: boolean
     questions: Array<{
       questionText: string
       questionType: string
@@ -131,6 +133,23 @@ export const anamnesisTemplatesApi = {
     return response.data.data
   },
 
+  async importFromFile(file: File): Promise<AnamnesisTemplate> {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    const response = await apiClient.post<{ data: AnamnesisTemplate }>('/api/v1/anamnesis-templates/import', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+    return response.data.data
+  },
+
+  async syncShares(id: number, trainerIds: number[]): Promise<AnamnesisTemplate> {
+    const response = await apiClient.put<{ data: AnamnesisTemplate }>(`/api/v1/anamnesis-templates/${id}/shares`, { trainerIds })
+    return response.data.data
+  },
+
   async duplicate(id: number) {
     const template = await apiClient.get<{ data: AnamnesisTemplate & { questions?: AnamnesisQuestion[] } }>(`/api/v1/anamnesis-templates/${id}`)
     const questions = await apiClient.get<{ data: AnamnesisQuestion[] }>(`/api/v1/anamnesis-templates/${id}/questions`)
@@ -138,7 +157,6 @@ export const anamnesisTemplatesApi = {
     const newTemplate = {
       name: `${template.data.data.name} (Kopie)`,
       description: template.data.data.description,
-      isDefault: false,
       questions: questions.data.data.map((q, index) => ({
         questionText: q.questionText,
         questionType: q.questionType,

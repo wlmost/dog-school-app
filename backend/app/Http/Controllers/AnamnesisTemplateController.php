@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\AnamnesisTemplateImportException;
 use App\Helpers\DatabaseHelper;
+use App\Http\Requests\ImportAnamnesisTemplateRequest;
 use App\Http\Requests\StoreAnamnesisTemplateRequest;
+use App\Http\Requests\SyncAnamnesisTemplateSharesRequest;
 use App\Http\Requests\UpdateAnamnesisTemplateRequest;
 use App\Http\Resources\AnamnesisQuestionResource;
 use App\Http\Resources\AnamnesisTemplateResource;
 use App\Models\AnamnesisTemplate;
+use App\Models\User;
+use App\Services\AnamnesisTemplateImportParser;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,6 +24,8 @@ use Illuminate\Support\Facades\DB;
 class AnamnesisTemplateController extends Controller
 {
     use AuthorizesRequests;
+
+    public function __construct(private readonly AnamnesisTemplateImportParser $importParser) {}
 
     /**
      * Display a listing of anamnesis templates.
@@ -32,10 +39,14 @@ class AnamnesisTemplateController extends Controller
         // Role-based filtering
         $user = $request->user();
         if ($user->isTrainer()) {
-            // Trainer sees default templates and their own templates
+            // Trainer sees default templates, their own templates, and
+            // templates shared with them. The relation itself is
+            // deliberately not eager-loaded here (see `show()`) to avoid
+            // an additional query per row.
             $query->where(function ($q) use ($user) {
                 $q->where('is_default', true)
-                    ->orWhere('trainer_id', $user->id);
+                    ->orWhere('trainer_id', $user->id)
+                    ->orWhereHas('sharedWithTrainers', fn ($sq) => $sq->where('users.id', $user->id));
             });
         } elseif ($user->isCustomer()) {
             // Customers only see default templates (for information)
@@ -73,28 +84,69 @@ class AnamnesisTemplateController extends Controller
     {
         $this->authorize('create', AnamnesisTemplate::class);
 
-        $data = $request->validatedSnakeCase();
-        $questions = $data['questions'] ?? [];
-        unset($data['questions']);
-
-        $template = DB::transaction(function () use ($data, $questions) {
-            $template = AnamnesisTemplate::create($data);
-
-            // Create questions if provided
-            if (! empty($questions)) {
-                foreach ($questions as $questionData) {
-                    $template->questions()->create($questionData);
-                }
-            }
-
-            return $template;
-        });
-
-        $template->load(['trainer', 'questions']);
+        $template = $this->createTemplateWithQuestions($request->validatedSnakeCase(), $request->user());
+        $template->load(['trainer', 'questions', 'sharedWithTrainers']);
 
         return (new AnamnesisTemplateResource($template))
             ->response()
             ->setStatusCode(201);
+    }
+
+    /**
+     * Import a newly created anamnesis template from an uploaded JSON file.
+     *
+     * Reuses the same creation pipeline as `store()` via
+     * `createTemplateWithQuestions()` — the only difference is where the
+     * validated payload comes from (an uploaded file instead of a JSON
+     * request body). The file itself is never persisted to disk (see
+     * `design.md` Teil A, Entscheidung 3).
+     */
+    public function import(ImportAnamnesisTemplateRequest $request): JsonResponse
+    {
+        $this->authorize('create', AnamnesisTemplate::class);
+
+        try {
+            $data = $this->importParser->parse($request->file('file'));
+        } catch (AnamnesisTemplateImportException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        $template = $this->createTemplateWithQuestions($data, $request->user());
+        $template->load(['trainer', 'questions', 'sharedWithTrainers']);
+
+        return (new AnamnesisTemplateResource($template))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    /**
+     * Create a template and its questions, deriving `trainer_id`/`is_default`
+     * exclusively from the authenticated user's role — never from
+     * `$data` (which may originate from a request body or a JSON import
+     * and must not be trusted for these two fields). Shared by `store()`
+     * and `import()` (see `design.md` Teil A, Entscheidung 6).
+     *
+     * @param  array<string, mixed>  $data  attributes plus an optional
+     *                                      `questions` array, as produced
+     *                                      by `AnamnesisTemplatePayload::mapToAttributes()`
+     */
+    private function createTemplateWithQuestions(array $data, User $user): AnamnesisTemplate
+    {
+        $data['trainer_id'] = $user->isAdmin() ? null : $user->id;
+        $data['is_default'] = $user->isAdmin();
+
+        $questions = $data['questions'] ?? [];
+        unset($data['questions']);
+
+        return DB::transaction(function () use ($data, $questions) {
+            $template = AnamnesisTemplate::create($data);
+
+            foreach ($questions as $questionData) {
+                $template->questions()->create($questionData);
+            }
+
+            return $template;
+        });
     }
 
     /**
@@ -104,7 +156,7 @@ class AnamnesisTemplateController extends Controller
     {
         $this->authorize('view', $anamnesisTemplate);
 
-        $anamnesisTemplate->load(['trainer', 'questions', 'responses']);
+        $anamnesisTemplate->load(['trainer', 'questions', 'responses', 'sharedWithTrainers']);
 
         return new AnamnesisTemplateResource($anamnesisTemplate);
     }
@@ -130,7 +182,7 @@ class AnamnesisTemplateController extends Controller
             }
         });
 
-        $anamnesisTemplate->load(['trainer', 'questions']);
+        $anamnesisTemplate->load(['trainer', 'questions', 'sharedWithTrainers']);
 
         return new AnamnesisTemplateResource($anamnesisTemplate);
     }
@@ -172,6 +224,34 @@ class AnamnesisTemplateController extends Controller
                 ->whereDoesntHave('answers')
                 ->delete();
         }
+    }
+
+    /**
+     * Replace the complete set of trainers an anamnesis template is shared
+     * with.
+     *
+     * Sharing reuses the `update` ability (see
+     * `AnamnesisTemplatePolicy::update()`): only the owning trainer, or an
+     * admin for their own default templates, may change the share set.
+     * Since default templates are already visible to every trainer, they
+     * cannot be targeted for sharing (see `design.md` Teil B, Non-Goals).
+     */
+    public function syncShares(
+        SyncAnamnesisTemplateSharesRequest $request,
+        AnamnesisTemplate $anamnesisTemplate
+    ): AnamnesisTemplateResource {
+        $this->authorize('update', $anamnesisTemplate);
+
+        abort_if(
+            $anamnesisTemplate->is_default,
+            422,
+            'Standard-Vorlagen können nicht gezielt freigegeben werden.'
+        );
+
+        $anamnesisTemplate->sharedWithTrainers()->sync($request->trainerIds());
+        $anamnesisTemplate->load(['trainer', 'sharedWithTrainers']);
+
+        return new AnamnesisTemplateResource($anamnesisTemplate);
     }
 
     /**

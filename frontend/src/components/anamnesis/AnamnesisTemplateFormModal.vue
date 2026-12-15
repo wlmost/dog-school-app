@@ -390,7 +390,6 @@ async function save() {
     const payload = {
       name: form.value.name.trim(),
       description: form.value.description?.trim() || null,
-      isDefault: false,
       questions: form.value.questions.map((q, index) => ({
         id: q.id,
         questionText: q.question_text.trim(),

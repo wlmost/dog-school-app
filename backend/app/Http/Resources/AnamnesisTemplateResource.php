@@ -32,6 +32,11 @@ class AnamnesisTemplateResource extends JsonResource
                 $this->relationLoaded('responses'),
                 fn () => $this->responses->count()
             ),
+            'sharedWithTrainerIds' => $this->when(
+                $this->relationLoaded('sharedWithTrainers')
+                    && ($request->user()->isAdmin() || $request->user()->id === $this->trainer_id),
+                fn () => $this->sharedWithTrainers->pluck('id')->values()
+            ),
         ];
     }
 
