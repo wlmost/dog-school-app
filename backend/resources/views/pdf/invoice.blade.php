@@ -9,7 +9,7 @@
             font-size: 10pt;
             color: #333;
             margin: 0;
-            padding: 20px;
+            padding: 15px;
         }
         
         h1 {
@@ -21,19 +21,19 @@
         h2 {
             font-size: 14pt;
             color: #7a5030;
-            margin: 20px 0 10px 0;
+            margin: 10px 0 8px 0;
         }
-        
+
         h3 {
             font-size: 11pt;
             color: #7a5030;
-            margin: 15px 0 8px 0;
+            margin: 8px 0 6px 0;
         }
-        
+
         table {
             width: 100%;
             border-collapse: collapse;
-            margin: 15px 0;
+            margin: 8px 0;
         }
         
         table.items th {
@@ -57,18 +57,18 @@
             text-align: right;
             font-size: 9pt;
             color: #666;
-            margin-bottom: 20px;
+            margin-bottom: 10px;
         }
-        
+
         .customer-box {
-            margin: 20px 0;
+            margin: 10px 0;
             padding: 10px;
             border: 1px solid #ddd;
             width: 45%;
         }
-        
+
         .invoice-details {
-            margin: 20px 0;
+            margin: 10px 0;
             font-size: 9pt;
         }
         
@@ -76,7 +76,7 @@
             margin-left: auto;
             margin-right: 0;
             width: 250px;
-            margin-top: 20px;
+            margin-top: 15px;
         }
         
         .totals-table td {
@@ -92,22 +92,22 @@
         }
         
         .payment-box {
-            margin-top: 30px;
-            padding: 15px;
+            margin-top: 15px;
+            padding: 12px;
             background-color: #fdf6ec;
             border-left: 3px solid #d29f68;
         }
-        
+
         .notes-box {
-            margin-top: 20px;
+            margin-top: 15px;
             padding: 10px;
             background-color: #fffbeb;
             border-left: 3px solid #f59e0b;
         }
-        
+
         .footer {
-            margin-top: 40px;
-            padding-top: 15px;
+            margin-top: 20px;
+            padding-top: 10px;
             border-top: 1px solid #ddd;
             font-size: 8pt;
             color: #666;
@@ -131,11 +131,11 @@
     @endphp
     
     <!-- Company Header -->
-    <table style="width: 100%; margin-bottom: 20px; border: none;">
+    <table style="width: 100%; margin-bottom: 10px; border: none;">
         <tr>
             <td style="width: 40%; vertical-align: middle; border: none; padding: 0;">
                 @if($logoSrc)
-                    <img src="{{ $logoSrc }}" alt="Hundeschule HomoCanis" style="max-width: 180px; max-height: 100px;">
+                    <img src="{{ $logoSrc }}" alt="Hundeschule HomoCanis" style="max-width: 150px; max-height: 70px;">
                 @endif
             </td>
             <td class="company-info" style="vertical-align: middle; border: none; padding: 0;">
