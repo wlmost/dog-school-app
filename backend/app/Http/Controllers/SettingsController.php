@@ -44,14 +44,18 @@ class SettingsController extends Controller
     {
         $company = Setting::getByGroup('company');
 
+        // Setting::getByGroup() already type-casts each value via
+        // Setting::castValue() based on the stored `type` column, so no
+        // additional (bool)/(int) cast is needed here — the `??` fallback
+        // only covers settings missing from the DB.
         return response()->json([
             'data' => [
-                'companySmallBusiness' => (bool) ($company['company_small_business'] ?? false),
+                'companySmallBusiness' => $company['company_small_business'] ?? false,
                 'companyBankAccountHolder' => $company['company_bank_account_holder'] ?? null,
                 'companyBankName' => $company['company_bank_name'] ?? null,
                 'companyBankIban' => $company['company_bank_iban'] ?? null,
                 'companyBankBic' => $company['company_bank_bic'] ?? null,
-                'companyPaymentTermWeeks' => (int) ($company['company_payment_term_weeks'] ?? 2),
+                'companyPaymentTermWeeks' => $company['company_payment_term_weeks'] ?? 2,
             ],
         ]);
     }
