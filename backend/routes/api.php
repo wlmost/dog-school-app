@@ -208,6 +208,14 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
         Route::apiResource('trainers', TrainerController::class);
     });
 
+    // Invoice-relevant Settings (Admin + Trainer) - reduced fields needed to
+    // render a correct invoice preview (small business flag, bank details,
+    // payment term). Must be registered before the admin-only /settings
+    // block below for routing clarity (same registration-order convention
+    // as /trainers/options above).
+    Route::middleware('can:trainer')->get('/settings/invoice-relevant', [SettingsController::class, 'invoiceRelevant'])
+        ->name('settings.invoice-relevant');
+
     // Settings Management (Admin only)
     Route::middleware('can:admin')->group(function () {
         Route::get('/settings', [SettingsController::class, 'index']);

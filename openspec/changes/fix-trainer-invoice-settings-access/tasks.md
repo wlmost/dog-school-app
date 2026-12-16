@@ -42,22 +42,22 @@
   `App\Http\Controllers\Api\SettingsController` (toter Code, siehe
   `design.md`).
 - **Akzeptanzkriterien:**
-  - [ ] `GET /api/v1/settings/invoice-relevant` liefert HTTP 200 für Admin
+  - [x] `GET /api/v1/settings/invoice-relevant` liefert HTTP 200 für Admin
         und Trainer.
-  - [ ] `GET /api/v1/settings/invoice-relevant` liefert HTTP 403 für Customer.
-  - [ ] `GET /api/v1/settings/invoice-relevant` liefert HTTP 401 für
+  - [x] `GET /api/v1/settings/invoice-relevant` liefert HTTP 403 für Customer.
+  - [x] `GET /api/v1/settings/invoice-relevant` liefert HTTP 401 für
         unauthentifizierte Requests.
-  - [ ] Response enthält ausschließlich die sechs oben genannten Keys
+  - [x] Response enthält ausschließlich die sechs oben genannten Keys
         (camelCase) — kein `email_*`-, `company_name`-, `company_logo`- o. ä.
         Feld.
-  - [ ] `company_small_business = true` in der DB → Response liefert
+  - [x] `company_small_business = true` in der DB → Response liefert
         `companySmallBusiness: true` als Boolean (nicht String `"1"`).
-  - [ ] Fehlt ein Setting in der DB (z. B. frisches Seeding ohne
+  - [x] Fehlt ein Setting in der DB (z. B. frisches Seeding ohne
         `company_payment_term_weeks`), liefert die Response trotzdem HTTP 200
         mit sinnvollem Default statt eines Fehlers.
-  - [ ] `GET/PUT /api/v1/settings` (bestehender Endpoint) unverändert
+  - [x] `GET/PUT /api/v1/settings` (bestehender Endpoint) unverändert
         funktionsfähig und weiterhin admin-only (Regressionstest läuft grün).
-  - [ ] `composer qa` läuft ohne neue Fehler durch (inkl. `compat-check`
+  - [x] `composer qa` läuft ohne neue Fehler durch (inkl. `compat-check`
         gegen PHP 8.2 — keine 8.3/8.4-Syntax verwenden, siehe CLAUDE.md
         Abschnitt 4.1).
 

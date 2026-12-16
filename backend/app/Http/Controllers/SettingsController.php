@@ -32,6 +32,31 @@ class SettingsController extends Controller
     }
 
     /**
+     * Get the subset of company settings needed to render an invoice
+     * preview (small business flag, bank details, payment term).
+     *
+     * Reduced-data endpoint accessible to Admin and Trainer (see
+     * `can:trainer` route middleware) — deliberately excludes the other
+     * company/email/general settings exposed by {@see index()}, which
+     * remains admin-only.
+     */
+    public function invoiceRelevant(): JsonResponse
+    {
+        $company = Setting::getByGroup('company');
+
+        return response()->json([
+            'data' => [
+                'companySmallBusiness' => (bool) ($company['company_small_business'] ?? false),
+                'companyBankAccountHolder' => $company['company_bank_account_holder'] ?? null,
+                'companyBankName' => $company['company_bank_name'] ?? null,
+                'companyBankIban' => $company['company_bank_iban'] ?? null,
+                'companyBankBic' => $company['company_bank_bic'] ?? null,
+                'companyPaymentTermWeeks' => (int) ($company['company_payment_term_weeks'] ?? 2),
+            ],
+        ]);
+    }
+
+    /**
      * Update settings.
      */
     public function update(UpdateSettingsRequest $request): JsonResponse
