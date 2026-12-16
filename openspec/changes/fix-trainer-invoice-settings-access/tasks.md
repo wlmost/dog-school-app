@@ -90,18 +90,18 @@
   statt fälschlich §19 UStG zu unterstellen), aber zusätzlich sichtbar
   informieren, dass die Einstellung nicht geladen werden konnte.
 - **Akzeptanzkriterien:**
-  - [ ] Nach erfolgreichem Laden zeigt ein Trainer im Formular/in der
+  - [x] Nach erfolgreichem Laden zeigt ein Trainer im Formular/in der
         Detailansicht korrekt "Gesamt (netto)" + §19-Hinweis, wenn
         `company_small_business` aktiviert ist (kein 403 mehr, da neuer
         Endpoint für Trainer erreichbar ist).
-  - [ ] Schlägt das Laden fehl (z. B. 500, Netzwerkfehler), erscheint eine
+  - [x] Schlägt das Laden fehl (z. B. 500, Netzwerkfehler), erscheint eine
         sichtbare Fehlermeldung (Toast/Error-Handler), nicht nur ein
         Konsolen-Log.
-  - [ ] Bestehende Admin-Nutzung bleibt funktional unverändert (Regressionstest).
-  - [ ] Vitest-Tests für beide Komponenten decken ab: Erfolgsfall
+  - [x] Bestehende Admin-Nutzung bleibt funktional unverändert (Regressionstest).
+  - [x] Vitest-Tests für beide Komponenten decken ab: Erfolgsfall
         (`companySmallBusiness: true` → kein MwSt-Ausweis), Erfolgsfall
         (`companySmallBusiness: false` → MwSt-Ausweis), Fehlerfall
         (sichtbare Fehlermeldung wird angezeigt/aufgerufen).
-  - [ ] `npm run lint`, `npm run test` und `npm run build` laufen ohne
+  - [x] `npm run lint`, `npm run test` und `npm run build` laufen ohne
         Warnings/Fehler durch (Build-Lauffähigkeit ist laut CLAUDE.md
         Akzeptanzkriterium für Frontend-Tasks).

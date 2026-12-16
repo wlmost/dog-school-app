@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import InvoiceDetailModal from '@/components/InvoiceDetailModal.vue'
 import apiClient from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
+import { handleApiError } from '@/utils/errorHandler'
 
 vi.mock('@/stores/auth', () => ({
   useAuthStore: vi.fn(),
@@ -10,6 +11,11 @@ vi.mock('@/stores/auth', () => ({
 
 vi.mock('@/api/client', () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
+}))
+
+vi.mock('@/utils/errorHandler', () => ({
+  handleApiError: vi.fn(),
+  showSuccess: vi.fn(),
 }))
 
 // HeadlessUI-Stubs: TransitionRoot respektiert show-Prop; restliche
@@ -86,8 +92,15 @@ function mockCustomerAuth(): void {
   } as any)
 }
 
-async function mountModal(invoice: ReturnType<typeof makeInvoice>) {
-  vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { data: { company: [], email: [], general: [] } } })
+async function mountModal(
+  invoice: ReturnType<typeof makeInvoice>,
+  settingsMock: { reject?: unknown } | { companySmallBusiness: boolean } = { companySmallBusiness: false }
+) {
+  if ('reject' in settingsMock) {
+    vi.mocked(apiClient.get).mockRejectedValueOnce(settingsMock.reject)
+  } else {
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ data: { data: settingsMock } })
+  }
   const wrapper = mount(InvoiceDetailModal, {
     props: { isOpen: true, invoice },
     global: { stubs: headlessUiStubs },
@@ -476,6 +489,47 @@ describe('InvoiceDetailModal', () => {
       const wrapper = await mountModal(makeInvoice({ status: 'sent', dunnings: [] }))
 
       expect(wrapper.text()).not.toContain('Mahnungen')
+    })
+  })
+
+  // ------------------------------------------------------------------ //
+  // Kleinunternehmerregelung laden über den neuen, trainer-zugänglichen  //
+  // Endpoint GET /api/v1/settings/invoice-relevant                      //
+  // (Bugfix: zuvor admin-only GET /api/v1/settings, 403 für Trainer).    //
+  // ------------------------------------------------------------------ //
+  describe('Kleinunternehmerregelung (loadSettings)', () => {
+    it('ruft GET /api/v1/settings/invoice-relevant auf (nicht mehr die admin-only Route)', async () => {
+      mockTrainerAuth()
+      await mountModal(makeInvoice())
+
+      expect(vi.mocked(apiClient.get)).toHaveBeenCalledWith('/api/v1/settings/invoice-relevant')
+    })
+
+    it('zeigt MwSt-Ausweis und "Zwischensumme", wenn companySmallBusiness false ist', async () => {
+      mockTrainerAuth()
+      const wrapper = await mountModal(makeInvoice({ status: 'sent' }), { companySmallBusiness: false })
+
+      expect(wrapper.text()).toContain('Zwischensumme')
+      expect(wrapper.text()).toContain('MwSt (19%)')
+      expect(wrapper.text()).not.toContain('Gemäß §19 UStG')
+    })
+
+    it('zeigt "Gesamt (netto)" und den §19-Hinweis statt MwSt-Ausweis, wenn companySmallBusiness true ist', async () => {
+      mockTrainerAuth()
+      const wrapper = await mountModal(makeInvoice({ status: 'sent' }), { companySmallBusiness: true })
+
+      expect(wrapper.text()).toContain('Gesamt (netto)')
+      expect(wrapper.text()).toContain('Gemäß §19 UStG wird keine Umsatzsteuer berechnet')
+      expect(wrapper.text()).not.toContain('MwSt (19%)')
+    })
+
+    it('ruft bei einem Ladefehler handleApiError auf und fällt konservativ auf companySmallBusiness=false (MwSt-Ausweis) zurück', async () => {
+      mockTrainerAuth()
+      const forbiddenError = { response: { status: 403, data: {} } }
+      const wrapper = await mountModal(makeInvoice({ status: 'sent' }), { reject: forbiddenError })
+
+      expect(vi.mocked(handleApiError)).toHaveBeenCalledWith(forbiddenError, 'Fehler beim Laden der Rechnungseinstellungen')
+      expect(wrapper.text()).toContain('MwSt (19%)')
     })
   })
 })
