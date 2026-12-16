@@ -210,6 +210,7 @@ import { ref, onMounted } from 'vue'
 import { TransitionRoot, TransitionChild, Dialog, DialogPanel, DialogTitle } from '@headlessui/vue'
 import apiClient from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
+import { handleApiError } from '@/utils/errorHandler'
 
 const authStore = useAuthStore()
 
@@ -294,24 +295,11 @@ onMounted(() => {
 
 async function loadSettings() {
   try {
-    const response = await apiClient.get('/api/v1/settings')
-    const allSettings = [
-      ...(response.data.data.company || []),
-      ...(response.data.data.email || []),
-      ...(response.data.data.general || []),
-    ]
-    const smallBusinessSetting = allSettings.find((s: any) => s.key === 'company_small_business')
-    
-    // Robuste Boolean-Konvertierung
-    if (smallBusinessSetting) {
-      const value = smallBusinessSetting.value
-      isSmallBusiness.value = value === true || value === 'true' || value === 1 || value === '1'
-    } else {
-      isSmallBusiness.value = false
-    }
+    const response = await apiClient.get('/api/v1/settings/invoice-relevant')
+    isSmallBusiness.value = response.data.data.companySmallBusiness
   } catch (err) {
-    console.error('Error loading settings:', err)
     isSmallBusiness.value = false
+    handleApiError(err, 'Fehler beim Laden der Rechnungseinstellungen')
   }
 }
 
