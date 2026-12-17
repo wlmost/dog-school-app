@@ -43,7 +43,7 @@ class UpdateAnamnesisTemplateRequest extends FormRequest
         $rules['name'] = ['sometimes', 'string', 'max:255'];
         $rules['questions.*.id'] = ['sometimes', 'integer'];
         $rules['questions.*.questionText'] = ['required_with:questions', 'string'];
-        $rules['questions.*.questionType'] = ['required_with:questions', 'string', 'in:text,textarea,select,multiselect,checkbox,radio,file'];
+        $rules['questions.*.questionType'] = ['required_with:questions', 'string', 'in:'.AnamnesisTemplatePayload::QUESTION_TYPES];
 
         return $rules;
     }

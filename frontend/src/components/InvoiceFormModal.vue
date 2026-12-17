@@ -255,26 +255,11 @@ async function loadCustomers() {
 
 async function loadSettings() {
   try {
-    const response = await apiClient.get('/api/v1/settings')
-    const allSettings = [
-      ...(response.data.data.company || []),
-      ...(response.data.data.email || []),
-      ...(response.data.data.general || []),
-    ]
-    const smallBusinessSetting = allSettings.find((s: any) => s.key === 'company_small_business')
-    
-    // Robuste Boolean-Konvertierung
-    if (smallBusinessSetting) {
-      const value = smallBusinessSetting.value
-      isSmallBusiness.value = value === true || value === 'true' || value === 1 || value === '1'
-      console.log('Kleinunternehmerregelung:', isSmallBusiness.value, 'Raw value:', value)
-    } else {
-      isSmallBusiness.value = false
-      console.log('Kleinunternehmerregelung: Keine Einstellung gefunden, Standard: false')
-    }
+    const response = await apiClient.get('/api/v1/settings/invoice-relevant')
+    isSmallBusiness.value = response.data.data.companySmallBusiness
   } catch (err) {
-    console.error('Error loading settings:', err)
     isSmallBusiness.value = false
+    handleApiError(err, 'Fehler beim Laden der Rechnungseinstellungen')
   }
 }
 
