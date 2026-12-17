@@ -50,6 +50,17 @@ class PricingItemController extends Controller
     }
 
     /**
+     * Admin + Trainer endpoint: return a flat list of all pricing items for
+     * use as selectable options (e.g. when creating an invoice item).
+     */
+    public function options(): AnonymousResourceCollection
+    {
+        return PricingItemResource::collection(
+            PricingItem::query()->orderBy('category')->orderBy('id')->get()
+        );
+    }
+
+    /**
      * Store a newly created pricing item.
      */
     public function store(StorePricingItemRequest $request): JsonResponse
