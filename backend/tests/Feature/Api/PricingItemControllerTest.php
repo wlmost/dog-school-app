@@ -177,6 +177,29 @@ it('weist die options-route zurück wenn kein token vorhanden ist', function () 
     $response->assertUnauthorized();
 });
 
+it('weist den zugriff auf die admin-verwaltungsliste für trainer zurück', function () {
+    $trainer = User::factory()->trainer()->create();
+    PricingItem::factory()->create();
+
+    $response = $this->actingAs($trainer)
+        ->getJson('/api/v1/admin/pricing-items');
+
+    $response->assertForbidden();
+});
+
+it('weist das erstellen eines pricing-items für trainer zurück', function () {
+    $trainer = User::factory()->trainer()->create();
+
+    $response = $this->actingAs($trainer)
+        ->postJson('/api/v1/admin/pricing-items', [
+            'category' => 'Welpenkurs',
+            'title' => 'Test',
+            'price' => 99.00,
+        ]);
+
+    $response->assertForbidden();
+});
+
 // ---------------------------------------------------------------------------
 // Admin-Route: POST /api/v1/admin/pricing-items
 // ---------------------------------------------------------------------------

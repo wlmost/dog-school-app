@@ -64,6 +64,13 @@ function makePricingItem(overrides: Partial<PricingItem> = {}): PricingItem {
 
 const groupLesson = makePricingItem({ id: 1, category: 'Gruppenstunde', title: 'Gruppenstunde Standard', price: '25.00' })
 const singleLesson = makePricingItem({ id: 2, category: 'Einzelstunde', title: 'Einzelstunde', price: '60.00' })
+const abPreisItem = makePricingItem({
+  id: 3,
+  category: 'Einzelstunde',
+  title: 'Einzelstunde Premium',
+  price: '50.00',
+  isFromPrice: true,
+})
 
 // `Intl.NumberFormat('de-DE', { style: 'currency' })` trennt Betrag und
 // Symbol mit einem geschützten Leerzeichen (U+00A0), kein normales
@@ -72,7 +79,10 @@ const singleLesson = makePricingItem({ id: 2, category: 'Einzelstunde', title: '
 const formatEuro = (amount: number) =>
   new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount)
 
-async function mountModal() {
+async function mountModal(options: {
+  pricingItems?: Awaited<ReturnType<typeof pricingItemsApi.getOptions>>
+  pricingItemsError?: unknown
+} = {}) {
   vi.mocked(apiClient.get).mockImplementation((url: string) => {
     if (url === '/api/v1/customers') {
       return Promise.resolve({ data: { data: [] } })
@@ -82,7 +92,11 @@ async function mountModal() {
     }
     return Promise.resolve({ data: { data: [] } })
   })
-  vi.mocked(pricingItemsApi.getOptions).mockResolvedValue([groupLesson, singleLesson])
+  if (options.pricingItemsError !== undefined) {
+    vi.mocked(pricingItemsApi.getOptions).mockRejectedValue(options.pricingItemsError)
+  } else {
+    vi.mocked(pricingItemsApi.getOptions).mockResolvedValue(options.pricingItems ?? [groupLesson, singleLesson])
+  }
 
   const wrapper = mount(InvoiceFormModal, {
     props: { isOpen: true },
@@ -187,5 +201,51 @@ describe('InvoiceFormModal', () => {
       description: 'Gruppenstunde Standard',
       unitPrice: 25,
     })
+  })
+
+  it('bleibt bedienbar und erlaubt freie texteingabe, wenn das laden der artikel-liste fehlschlägt', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { data: {} } })
+    const wrapper = await mountModal({ pricingItemsError: new Error('Netzwerkfehler') })
+
+    // Das Artikel-Select bleibt vorhanden, enthält aber nur die Default-Option.
+    const optionTexts = pricingItemSelect(wrapper, 0).findAll('option').map((o) => o.text())
+    expect(optionTexts).toEqual(['Artikel wählen...'])
+
+    // Freitext-Fallback funktioniert trotz fehlgeschlagenem Artikel-Laden unverändert.
+    await descriptionInput(wrapper, 0).setValue('Sonderleistung ohne Artikel')
+    await quantityInput(wrapper, 0).setValue('1')
+    await priceInput(wrapper, 0).setValue('33')
+
+    await wrapper.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/api/v1/invoices',
+      expect.objectContaining({
+        items: [{ description: 'Sonderleistung ohne Artikel', quantity: 1, unitPrice: 33 }],
+      }),
+    )
+  })
+
+  // Dokumentiert einen beim Testen gefundenen Befund (siehe Test-Report
+  // T01/T02, Punkt 5): `PricingItem.is_from_price` ("ab-Preis", z. B. "ab
+  // 50 €", vgl. `PricingModal.vue:41` `<span v-if="item.isFromPrice">ab
+  // </span>`) wird in der Artikel-Auswahl der Rechnungserstellung weder in
+  // der Optionsbeschriftung noch beim Übernehmen des Preises kenntlich
+  // gemacht. Dieser Test fixiert das aktuelle (nicht von diesem
+  // Tester-Agent veränderte) Verhalten, damit ein künftiger Fix bewusst
+  // gegen diesen Test entschieden wird, statt ihn unbemerkt zu brechen.
+  it('übernimmt bei einem ab-preis-artikel den exakten preis ohne "ab"-hinweis in auswahl und position', async () => {
+    const wrapper = await mountModal({ pricingItems: [groupLesson, abPreisItem] })
+
+    const optionTexts = pricingItemSelect(wrapper, 0).findAll('option').map((o) => o.text())
+    const abPreisOptionText = optionTexts.find((text) => text.includes('Einzelstunde Premium'))
+    expect(abPreisOptionText).toBeDefined()
+    expect(abPreisOptionText).not.toContain('ab')
+
+    await pricingItemSelect(wrapper, 0).setValue(String(abPreisItem.id))
+
+    expect((descriptionInput(wrapper, 0).element as HTMLInputElement).value).toBe('Einzelstunde Premium')
+    expect((priceInput(wrapper, 0).element as HTMLInputElement).value).toBe('50')
   })
 })
