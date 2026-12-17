@@ -84,6 +84,11 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
     // User registration (Admins and Trainers only) - Authorization handled in RegisterRequest
     Route::post('/auth/register', [AuthController::class, 'register']);
 
+    // Pricing Item Options (Admin + Trainer) - flat list for select boxes,
+    // e.g. when creating an invoice item. Same pattern as /trainers/options.
+    Route::middleware('can:trainer')->get('/pricing-items/options', [PricingItemController::class, 'options'])
+        ->name('pricing-items.options');
+
     // Admin only routes
     Route::middleware('can:admin')->group(function () {
         // Admin specific routes can go here

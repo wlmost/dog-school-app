@@ -123,6 +123,61 @@ it('liefert eine flache liste aller pricing-items für admins', function () {
 });
 
 // ---------------------------------------------------------------------------
+// Auth-geschützte Options-Route: GET /api/v1/pricing-items/options
+// ---------------------------------------------------------------------------
+
+it('liefert eine flache liste aller pricing-items für admins über die options-route', function () {
+    PricingItem::factory()->count(3)->create();
+
+    $response = $this->actingAs($this->admin)
+        ->getJson('/api/v1/pricing-items/options');
+
+    $response->assertOk()
+        ->assertJsonCount(3, 'data')
+        ->assertJsonStructure([
+            'data' => [
+                '*' => [
+                    'id',
+                    'category',
+                    'title',
+                    'price',
+                    'unit',
+                    'description',
+                    'isFromPrice',
+                    'createdAt',
+                    'updatedAt',
+                ],
+            ],
+        ]);
+});
+
+it('liefert dieselbe liste für trainer über die options-route', function () {
+    $trainer = User::factory()->trainer()->create();
+    PricingItem::factory()->count(2)->create();
+
+    $response = $this->actingAs($trainer)
+        ->getJson('/api/v1/pricing-items/options');
+
+    $response->assertOk()
+        ->assertJsonCount(2, 'data');
+});
+
+it('weist die options-route für customer zurück', function () {
+    $customer = User::factory()->customer()->create();
+
+    $response = $this->actingAs($customer)
+        ->getJson('/api/v1/pricing-items/options');
+
+    $response->assertForbidden();
+});
+
+it('weist die options-route zurück wenn kein token vorhanden ist', function () {
+    $response = $this->getJson('/api/v1/pricing-items/options');
+
+    $response->assertUnauthorized();
+});
+
+// ---------------------------------------------------------------------------
 // Admin-Route: POST /api/v1/admin/pricing-items
 // ---------------------------------------------------------------------------
 
