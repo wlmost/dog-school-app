@@ -1,0 +1,191 @@
+import { mount, flushPromises } from '@vue/test-utils'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import InvoiceFormModal from '@/components/InvoiceFormModal.vue'
+import apiClient from '@/api/client'
+import { pricingItemsApi } from '@/api/pricingItems'
+import type { PricingItem } from '@/api/pricingItems'
+
+vi.mock('@/api/client', () => ({
+  default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
+}))
+
+vi.mock('@/api/pricingItems', () => ({
+  pricingItemsApi: {
+    getPublic: vi.fn(),
+    getAll: vi.fn(),
+    getOptions: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  },
+}))
+
+vi.mock('@/utils/errorHandler', () => ({
+  handleApiError: vi.fn(),
+  showSuccess: vi.fn(),
+}))
+
+// HeadlessUI-Stubs: TransitionRoot respektiert show-Prop; restliche
+// Komponenten rendern den Slot direkt, ohne Transitions-Overhead im Test.
+// Stilvorbild: InvoicePaymentDialog.test.ts.
+const headlessUiStubs = {
+  TransitionRoot: {
+    props: ['show'],
+    template: '<div v-if="show"><slot /></div>',
+  },
+  TransitionChild: {
+    template: '<div><slot /></div>',
+  },
+  Dialog: {
+    template: '<div><slot /></div>',
+  },
+  DialogPanel: {
+    template: '<div><slot /></div>',
+  },
+  DialogTitle: {
+    template: '<div><slot /></div>',
+  },
+}
+
+function makePricingItem(overrides: Partial<PricingItem> = {}): PricingItem {
+  return {
+    id: 1,
+    category: 'Gruppenstunde',
+    title: 'Gruppenstunde Standard',
+    price: '25.00',
+    unit: null,
+    description: null,
+    isFromPrice: false,
+    createdAt: null,
+    updatedAt: null,
+    ...overrides,
+  }
+}
+
+const groupLesson = makePricingItem({ id: 1, category: 'Gruppenstunde', title: 'Gruppenstunde Standard', price: '25.00' })
+const singleLesson = makePricingItem({ id: 2, category: 'Einzelstunde', title: 'Einzelstunde', price: '60.00' })
+
+// `Intl.NumberFormat('de-DE', { style: 'currency' })` trennt Betrag und
+// Symbol mit einem geschützten Leerzeichen (U+00A0), kein normales
+// Leerzeichen — daher über dieselbe Formatierung erzeugen statt hart zu
+// kodieren (Stilvorbild: InvoiceDetailModal.test.ts).
+const formatEuro = (amount: number) =>
+  new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount)
+
+async function mountModal() {
+  vi.mocked(apiClient.get).mockImplementation((url: string) => {
+    if (url === '/api/v1/customers') {
+      return Promise.resolve({ data: { data: [] } })
+    }
+    if (url === '/api/v1/settings') {
+      return Promise.resolve({ data: { data: { company: [], email: [], general: [] } } })
+    }
+    return Promise.resolve({ data: { data: [] } })
+  })
+  vi.mocked(pricingItemsApi.getOptions).mockResolvedValue([groupLesson, singleLesson])
+
+  const wrapper = mount(InvoiceFormModal, {
+    props: { isOpen: true },
+    global: { stubs: headlessUiStubs },
+  })
+  await flushPromises()
+  return wrapper
+}
+
+function addPosition(wrapper: Awaited<ReturnType<typeof mountModal>>) {
+  return wrapper.findAll('button').find((b) => b.text().includes('Position hinzufügen'))?.trigger('click')
+}
+
+function pricingItemSelect(wrapper: Awaited<ReturnType<typeof mountModal>>, index: number) {
+  // Select 0 ist die Kundenauswahl, je Position folgt ein Artikel-Select.
+  // Nicht-Null-Annahme: Tests rufen diese Helfer nur mit Indizes auf, die
+  // zuvor über `addPosition()` tatsächlich angelegt wurden.
+  return wrapper.findAll('select')[index + 1]!
+}
+
+function descriptionInput(wrapper: Awaited<ReturnType<typeof mountModal>>, index: number) {
+  return wrapper.findAll('input[placeholder="Beschreibung"]')[index]!
+}
+
+function priceInput(wrapper: Awaited<ReturnType<typeof mountModal>>, index: number) {
+  return wrapper.findAll('input[placeholder="Preis"]')[index]!
+}
+
+function quantityInput(wrapper: Awaited<ReturnType<typeof mountModal>>, index: number) {
+  return wrapper.findAll('input[placeholder="Menge"]')[index]!
+}
+
+describe('InvoiceFormModal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('lädt die Artikel-Liste beim Öffnen des Modals über pricingItemsApi.getOptions()', async () => {
+    const wrapper = await mountModal()
+
+    expect(pricingItemsApi.getOptions).toHaveBeenCalledTimes(1)
+    const optionTexts = pricingItemSelect(wrapper, 0).findAll('option').map((o) => o.text())
+    expect(optionTexts.some((text) => text.includes('Gruppenstunde Standard') && text.includes(formatEuro(25)))).toBe(true)
+    expect(optionTexts.some((text) => text.includes('Einzelstunde') && text.includes(formatEuro(60)))).toBe(true)
+  })
+
+  it('befüllt description und unit_price exakt der Position, in der ein Artikel ausgewählt wurde', async () => {
+    const wrapper = await mountModal()
+    await addPosition(wrapper)
+
+    await pricingItemSelect(wrapper, 1).setValue(String(singleLesson.id))
+
+    expect((descriptionInput(wrapper, 1).element as HTMLInputElement).value).toBe('Einzelstunde')
+    expect((priceInput(wrapper, 1).element as HTMLInputElement).value).toBe('60')
+    // Position 0 bleibt unverändert (nur die ausgewählte Position wird befüllt).
+    expect((descriptionInput(wrapper, 0).element as HTMLInputElement).value).toBe('')
+  })
+
+  it('lässt den befüllten Preis nach Artikel-Auswahl frei editierbar, ohne ihn zurückzusetzen', async () => {
+    const wrapper = await mountModal()
+
+    await pricingItemSelect(wrapper, 0).setValue(String(groupLesson.id))
+    expect((priceInput(wrapper, 0).element as HTMLInputElement).value).toBe('25')
+
+    await priceInput(wrapper, 0).setValue('15')
+
+    expect((priceInput(wrapper, 0).element as HTMLInputElement).value).toBe('15')
+  })
+
+  it('erlaubt eine Position ohne Artikel-Auswahl komplett frei mit Text und Preis zu erfassen und zu versenden', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { data: {} } })
+    const wrapper = await mountModal()
+
+    await descriptionInput(wrapper, 0).setValue('Sonderleistung')
+    await quantityInput(wrapper, 0).setValue('2')
+    await priceInput(wrapper, 0).setValue('42')
+
+    await wrapper.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/api/v1/invoices',
+      expect.objectContaining({
+        items: [{ description: 'Sonderleistung', quantity: 2, unitPrice: 42 }],
+      }),
+    )
+  })
+
+  it('sendet beim Speichern ausschließlich description, quantity und unitPrice pro Position, auch nach einer Artikel-Auswahl', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { data: {} } })
+    const wrapper = await mountModal()
+
+    await pricingItemSelect(wrapper, 0).setValue(String(groupLesson.id))
+
+    await wrapper.find('form').trigger('submit.prevent')
+    await flushPromises()
+
+    const payload = vi.mocked(apiClient.post).mock.calls[0]?.[1] as { items: Record<string, unknown>[] }
+    expect(payload.items).toHaveLength(1)
+    expect(Object.keys(payload.items[0]!).sort()).toEqual(['description', 'quantity', 'unitPrice'])
+    expect(payload.items[0]).toMatchObject({
+      description: 'Gruppenstunde Standard',
+      unitPrice: 25,
+    })
+  })
+})

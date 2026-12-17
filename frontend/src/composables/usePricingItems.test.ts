@@ -7,6 +7,7 @@ vi.mock('@/api/pricingItems', () => ({
   pricingItemsApi: {
     getPublic: vi.fn(),
     getAll: vi.fn(),
+    getOptions: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
@@ -88,6 +89,28 @@ describe('usePricingItems', () => {
       expect(loading.value).toBe(true)
       await promise
       expect(loading.value).toBe(false)
+    })
+  })
+
+  describe('loadOptions()', () => {
+    it('befüllt items bei Erfolg', async () => {
+      const mockItems = [makePricingItem(1), makePricingItem(2)]
+      vi.mocked(pricingItemsApi.getOptions).mockResolvedValue(mockItems)
+
+      const { items, loadOptions } = usePricingItems()
+      await loadOptions()
+
+      expect(items.value).toEqual(mockItems)
+    })
+
+    it('setzt error bei API-Fehler und belässt items leer', async () => {
+      vi.mocked(pricingItemsApi.getOptions).mockRejectedValue(new Error('Verbindungsfehler'))
+
+      const { items, error, loadOptions } = usePricingItems()
+      await loadOptions()
+
+      expect(error.value).toBe('Verbindungsfehler')
+      expect(items.value).toEqual([])
     })
   })
 

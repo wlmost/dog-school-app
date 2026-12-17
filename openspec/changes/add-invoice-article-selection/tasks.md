@@ -91,19 +91,19 @@
      weiterhin frei mit Text befüllt werden und wird korrekt
      abgesendet.
 - **Akzeptanzkriterien:**
-  - [ ] Beim Öffnen des Modals wird die Artikel-Liste über
+  - [x] Beim Öffnen des Modals wird die Artikel-Liste über
         `GET /api/v1/pricing-items/options` geladen (kein Zugriff mehr
         auf die öffentliche oder admin-only Route für diesen Zweck).
-  - [ ] Auswahl eines Artikels befüllt `description` und `unit_price`
+  - [x] Auswahl eines Artikels befüllt `description` und `unit_price`
         exakt der Position, in der die Auswahl getroffen wurde (nicht
         aller Positionen).
-  - [ ] Der befüllte Preis bleibt nach Auswahl frei editierbar und wird
+  - [x] Der befüllte Preis bleibt nach Auswahl frei editierbar und wird
         bei manueller Änderung nicht zurückgesetzt.
-  - [ ] Eine Position kann weiterhin ohne jede Artikel-Auswahl komplett
+  - [x] Eine Position kann weiterhin ohne jede Artikel-Auswahl komplett
         frei (Text + Preis) erfasst und abgesendet werden.
-  - [ ] Der an `POST`/`PUT /api/v1/invoices` gesendete Payload enthält
+  - [x] Der an `POST`/`PUT /api/v1/invoices` gesendete Payload enthält
         weiterhin ausschließlich `description`, `quantity`, `unitPrice`
         pro Position (kein `pricingItemId` o. ä.).
-  - [ ] `npm run lint`, `npm run test` (Vitest) laufen fehlerfrei.
-  - [ ] `npm run build` läuft ohne Warnings durch (Akzeptanzkriterium
+  - [x] `npm run lint`, `npm run test` (Vitest) laufen fehlerfrei.
+  - [x] `npm run build` läuft ohne Warnings durch (Akzeptanzkriterium
         laut `CLAUDE.md` Abschnitt 7 "Frontend-Tasks").

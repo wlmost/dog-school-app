@@ -66,13 +66,16 @@
 
                   <!-- Column Headers -->
                   <div class="grid grid-cols-12 gap-2 mb-2">
-                    <div class="col-span-5">
+                    <div class="col-span-3">
+                      <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">Artikel</label>
+                    </div>
+                    <div class="col-span-4">
                       <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">Beschreibung</label>
                     </div>
-                    <div class="col-span-2">
+                    <div class="col-span-1">
                       <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">Menge</label>
                     </div>
-                    <div class="col-span-2">
+                    <div class="col-span-1">
                       <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">Einzelpreis</label>
                     </div>
                     <div class="col-span-2">
@@ -84,13 +87,23 @@
                   </div>
 
                   <div v-for="(item, index) in form.items" :key="index" class="grid grid-cols-12 gap-2 mb-2">
-                    <div class="col-span-5">
+                    <div class="col-span-3">
+                      <select @change="selectPricingItem(index, $event)" class="input">
+                        <option value="">Artikel wählen...</option>
+                        <optgroup v-for="group in pricingItemGroups" :key="group.category" :label="group.category">
+                          <option v-for="pricingItem in group.items" :key="pricingItem.id" :value="pricingItem.id">
+                            {{ pricingItem.title }} ({{ formatCurrency(parseFloat(pricingItem.price)) }})
+                          </option>
+                        </optgroup>
+                      </select>
+                    </div>
+                    <div class="col-span-4">
                       <input v-model="item.description" type="text" placeholder="Beschreibung" required class="input" />
                     </div>
-                    <div class="col-span-2">
+                    <div class="col-span-1">
                       <input v-model.number="item.quantity" type="number" min="1" placeholder="Menge" required class="input" />
                     </div>
-                    <div class="col-span-2">
+                    <div class="col-span-1">
                       <input v-model.number="item.unit_price" type="number" step="0.01" min="0" placeholder="Preis" required class="input" />
                     </div>
                     <div class="col-span-2">
@@ -152,10 +165,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { TransitionRoot, TransitionChild, Dialog, DialogPanel, DialogTitle } from '@headlessui/vue'
 import apiClient from '@/api/client'
 import { handleApiError, showSuccess } from '@/utils/errorHandler'
+import { usePricingItems } from '@/composables/usePricingItems'
+import type { PricingItem } from '@/api/pricingItems'
 
 const props = defineProps<{
   isOpen: boolean
@@ -171,6 +186,30 @@ const loading = ref(false)
 const customers = ref<any[]>([])
 const isSmallBusiness = ref(false)
 
+// Artikel-Auswahl (Komfortfunktion, siehe design.md Entscheidung 2/4):
+// Die Auswahl befüllt `description`/`unit_price` einer Position einmalig,
+// es wird keine Artikel-Referenz in `form.items` gespeichert oder an die
+// API gesendet.
+const { items: pricingItems, loadOptions: loadPricingItemOptions } = usePricingItems()
+
+interface PricingItemGroup {
+  category: string
+  items: PricingItem[]
+}
+
+const pricingItemGroups = computed<PricingItemGroup[]>(() => {
+  const groups: PricingItemGroup[] = []
+  for (const item of pricingItems.value) {
+    const group = groups.find((g) => g.category === item.category)
+    if (group) {
+      group.items.push(item)
+    } else {
+      groups.push({ category: item.category, items: [item] })
+    }
+  }
+  return groups
+})
+
 const form = ref({
   customer_id: '',
   invoice_date: new Date().toISOString().split('T')[0],
@@ -184,6 +223,7 @@ const form = ref({
 onMounted(() => {
   loadCustomers()
   loadSettings()
+  loadPricingItemOptions()
 })
 
 watch(() => props.invoice, (newInvoice) => {
@@ -244,6 +284,29 @@ function addItem() {
 
 function removeItem(index: number) {
   form.value.items.splice(index, 1)
+}
+
+// Befüllt `description`/`unit_price` der Position `index` einmalig mit den
+// Werten des gewählten Artikels. Das Feld bleibt danach normal editierbar;
+// die Auswahl wird nicht in `form.items` gespeichert (siehe design.md
+// Entscheidung 2) und das Select springt zurück auf die Default-Option,
+// damit ein erneutes Auswählen desselben Artikels wieder ein `change`-Event
+// auslöst.
+function selectPricingItem(index: number, event: Event) {
+  const select = event.target as HTMLSelectElement
+  const selectedId = select.value
+  if (!selectedId) {
+    return
+  }
+
+  const pricingItem = pricingItems.value.find((candidate) => String(candidate.id) === selectedId)
+  const position = form.value.items[index]
+  if (pricingItem && position) {
+    position.description = pricingItem.title
+    position.unit_price = parseFloat(pricingItem.price)
+  }
+
+  select.value = ''
 }
 
 function calculateItemTotal(item: any) {
