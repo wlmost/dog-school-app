@@ -31,6 +31,18 @@ export function usePricingItems() {
     }
   }
 
+  async function loadOptions(): Promise<void> {
+    loading.value = true
+    error.value = null
+    try {
+      items.value = await pricingItemsApi.getOptions()
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Fehler beim Laden der Preise'
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function createItem(
     data: Omit<PricingItem, 'id' | 'createdAt' | 'updatedAt'>,
   ): Promise<void> {
@@ -82,6 +94,7 @@ export function usePricingItems() {
     error,
     loadPublic,
     loadAll,
+    loadOptions,
     createItem,
     updateItem,
     deleteItem,

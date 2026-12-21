@@ -28,6 +28,11 @@ export const pricingItemsApi = {
     return response.data.data
   },
 
+  async getOptions(): Promise<PricingItem[]> {
+    const response = await apiClient.get<{ data: PricingItem[] }>('/api/v1/pricing-items/options')
+    return response.data.data
+  },
+
   async create(
     data: Omit<PricingItem, 'id' | 'createdAt' | 'updatedAt'>,
   ): Promise<PricingItem> {
