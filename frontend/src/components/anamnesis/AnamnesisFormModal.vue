@@ -232,25 +232,36 @@ function resetForm() {
 async function loadExisting() {
   if (!props.anamnesisResponse) return
 
-  form.value.dogId = String(props.anamnesisResponse.dogId)
-  form.value.templateId = String(props.anamnesisResponse.templateId)
-  
-  await loadTemplate()
+  try {
+    // Die Listen-Response (index()) lädt die answers-Relation nicht eager
+    // (siehe AnamnesisResponseController::index()), daher hier die
+    // vollständige Antwort frisch nachladen, analog zu
+    // AnamnesisDetailModal.vue::loadDetails().
+    const fullResponse = await anamnesisResponsesApi.getById(props.anamnesisResponse.id)
 
-  // Load existing answers
-  if (props.anamnesisResponse.answers) {
-    props.anamnesisResponse.answers.forEach(answer => {
-      const question = questions.value.find(q => q.id === answer.questionId)
-      if (question?.questionType === 'checkbox') {
-        try {
-          checkboxAnswers.value[answer.questionId] = JSON.parse(answer.answerValue)
-        } catch {
-          checkboxAnswers.value[answer.questionId] = []
+    form.value.dogId = String(fullResponse.dogId)
+    form.value.templateId = String(fullResponse.templateId)
+
+    await loadTemplate()
+
+    // Load existing answers
+    if (fullResponse.answers) {
+      fullResponse.answers.forEach(answer => {
+        const question = questions.value.find(q => q.id === answer.questionId)
+        if (question?.questionType === 'checkbox') {
+          try {
+            checkboxAnswers.value[answer.questionId] = JSON.parse(answer.answerValue)
+          } catch {
+            checkboxAnswers.value[answer.questionId] = []
+          }
+        } else {
+          answers.value[answer.questionId] = answer.answerValue
         }
-      } else {
-        answers.value[answer.questionId] = answer.answerValue
-      }
-    })
+      })
+    }
+  } catch (err) {
+    error.value = 'Fehler beim Laden der bestehenden Antworten'
+    console.error(err)
   }
 }
 
