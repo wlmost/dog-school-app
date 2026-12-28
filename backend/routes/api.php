@@ -116,6 +116,12 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
     Route::get('/dogs/{dog}/vaccinations', [DogController::class, 'vaccinations']);
     Route::get('/dogs/{dog}/training-logs', [DogController::class, 'trainingLogs']);
     Route::get('/dogs/{dog}/bookings', [DogController::class, 'bookings']);
+    // Team overview (Admin + Trainer only) - aggregated read-only view of
+    // owner/dog master data, anamnesis, bookings, training logs and courses.
+    // Customers get HTTP 403 here, even for their own dog (stricter than
+    // DogPolicy::view()); see design.md "Entscheidung 2" for the rationale.
+    Route::middleware('can:trainer')->get('/dogs/{dog}/overview', [DogController::class, 'overview'])
+        ->name('dogs.overview');
     Route::post('/dogs/{dog}/request-deletion', [DogController::class, 'requestDeletion']);
     Route::post('/dogs/{dog}/upload-image', [DogController::class, 'uploadImage']);
 

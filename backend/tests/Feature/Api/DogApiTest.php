@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Models\AnamnesisResponse;
 use App\Models\Booking;
+use App\Models\Course;
 use App\Models\Customer;
 use App\Models\Dog;
 use App\Models\TrainingLog;
+use App\Models\TrainingSession;
 use App\Models\User;
 use App\Models\Vaccination;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -875,5 +878,185 @@ describe('Dog API - Upload Image', function () {
         $secondPath = Dog::find($dog->id)->profile_image;
         Storage::disk('public')->assertMissing($firstPath);
         Storage::disk('public')->assertExists($secondPath);
+    });
+});
+
+describe('Dog API - Overview', function () {
+    test('admin receives the aggregated team overview for a dog', function () {
+        $admin = User::factory()->admin()->create();
+        $trainerUser = User::factory()->trainer()->create();
+        $customer = Customer::factory()->for($trainerUser, 'trainer')->create();
+        $dog = Dog::factory()->for($customer)->create();
+
+        AnamnesisResponse::factory()->for($dog)->completed()->create();
+        TrainingLog::factory()->for($dog)->create();
+        $session = TrainingSession::factory()->create();
+        Booking::factory()->create([
+            'dog_id' => $dog->id,
+            'customer_id' => $customer->id,
+            'training_session_id' => $session->id,
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'dog' => [
+                    'id',
+                    'name',
+                    'customer' => ['id', 'user', 'trainer'],
+                    'anamnesisResponses',
+                    'trainingLogs',
+                    'bookings',
+                ],
+                'courses',
+            ])
+            ->assertJsonPath('dog.id', $dog->id)
+            ->assertJsonCount(1, 'dog.anamnesisResponses')
+            ->assertJsonCount(1, 'dog.trainingLogs')
+            ->assertJsonCount(1, 'dog.bookings')
+            ->assertJsonCount(1, 'courses');
+    });
+
+    test('trainer receives the overview even for a dog not assigned to them', function () {
+        $trainer = User::factory()->trainer()->create();
+        $otherTrainer = User::factory()->trainer()->create();
+        $customer = Customer::factory()->for($otherTrainer, 'trainer')->create();
+        $dog = Dog::factory()->for($customer)->create();
+
+        $response = $this->actingAs($trainer)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('dog.id', $dog->id);
+    });
+
+    test('trainer receives the overview for a dog whose customer has no assigned trainer', function () {
+        $trainer = User::factory()->trainer()->create();
+        $customer = Customer::factory()->create(['trainer_id' => null]);
+        $dog = Dog::factory()->for($customer)->create();
+
+        $response = $this->actingAs($trainer)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('dog.id', $dog->id);
+    });
+
+    test('customer is forbidden from viewing the overview of their own dog', function () {
+        $customerUser = User::factory()->customer()->create();
+        $customer = Customer::factory()->for($customerUser, 'user')->create();
+        $dog = Dog::factory()->for($customer)->create();
+
+        $response = $this->actingAs($customerUser)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(403);
+    });
+
+    test('unauthenticated request is rejected', function () {
+        $dog = Dog::factory()->create();
+
+        $response = $this->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(401);
+    });
+
+    test('training logs are sorted by created_at descending', function () {
+        $admin = User::factory()->admin()->create();
+        $dog = Dog::factory()->create();
+
+        $older = TrainingLog::factory()->for($dog)->create();
+        $older->forceFill(['created_at' => now()->subDays(2)])->save();
+        $newer = TrainingLog::factory()->for($dog)->create();
+        $newer->forceFill(['created_at' => now()->subDay()])->save();
+
+        $response = $this->actingAs($admin)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('dog.trainingLogs.0.id', $newer->id)
+            ->assertJsonPath('dog.trainingLogs.1.id', $older->id);
+    });
+
+    test('bookings are sorted by booking_date descending', function () {
+        $admin = User::factory()->admin()->create();
+        $customer = Customer::factory()->create();
+        $dog = Dog::factory()->for($customer)->create();
+
+        $older = Booking::factory()->create([
+            'dog_id' => $dog->id,
+            'customer_id' => $customer->id,
+            'booking_date' => now()->subDays(5),
+        ]);
+        $newer = Booking::factory()->create([
+            'dog_id' => $dog->id,
+            'customer_id' => $customer->id,
+            'booking_date' => now()->subDay(),
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('dog.bookings.0.id', $newer->id)
+            ->assertJsonPath('dog.bookings.1.id', $older->id);
+    });
+
+    test('anamnesis responses are sorted by completed_at descending', function () {
+        $admin = User::factory()->admin()->create();
+        $dog = Dog::factory()->create();
+
+        $older = AnamnesisResponse::factory()->for($dog)->create([
+            'completed_at' => now()->subDays(3),
+        ]);
+        $newer = AnamnesisResponse::factory()->for($dog)->create([
+            'completed_at' => now()->subDay(),
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('dog.anamnesisResponses.0.id', $newer->id)
+            ->assertJsonPath('dog.anamnesisResponses.1.id', $older->id);
+    });
+
+    test('courses are deduplicated across multiple bookings for the same course', function () {
+        $admin = User::factory()->admin()->create();
+        $customer = Customer::factory()->create();
+        $dog = Dog::factory()->for($customer)->create();
+        $course = Course::factory()->create();
+        $sessions = TrainingSession::factory()->count(3)->create(['course_id' => $course->id]);
+
+        foreach ($sessions as $session) {
+            Booking::factory()->create([
+                'dog_id' => $dog->id,
+                'customer_id' => $customer->id,
+                'training_session_id' => $session->id,
+            ]);
+        }
+
+        $response = $this->actingAs($admin)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(200)
+            ->assertJsonCount(1, 'courses')
+            ->assertJsonPath('courses.0.id', $course->id);
+    });
+
+    test('dog without anamnesis, bookings or training logs returns empty lists', function () {
+        $admin = User::factory()->admin()->create();
+        $dog = Dog::factory()->create();
+
+        $response = $this->actingAs($admin)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(200)
+            ->assertJsonCount(0, 'dog.anamnesisResponses')
+            ->assertJsonCount(0, 'dog.trainingLogs')
+            ->assertJsonCount(0, 'dog.bookings')
+            ->assertJsonCount(0, 'courses');
     });
 });

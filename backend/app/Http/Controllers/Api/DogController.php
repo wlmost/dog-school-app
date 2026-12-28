@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDogRequest;
 use App\Http\Requests\UpdateDogRequest;
 use App\Http\Resources\BookingResource;
+use App\Http\Resources\CourseResource;
 use App\Http\Resources\DogResource;
 use App\Http\Resources\TrainingLogResource;
 use App\Http\Resources\VaccinationResource;
@@ -16,6 +17,7 @@ use App\Mail\DogDeletedMail;
 use App\Models\Customer;
 use App\Models\Dog;
 use App\Models\DogDeletionRequest;
+use App\Models\TrainingSession;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -257,5 +259,52 @@ class DogController extends Controller
                 ->orderBy('booking_date', 'desc')
                 ->get()
         );
+    }
+
+    /**
+     * Get the aggregated "human-dog team" overview for the specified dog:
+     * owner master data, dog master data, anamnesis responses, planned
+     * trainings (bookings), conducted trainings (training logs) and the
+     * derived list of courses the dog has at least one booking for.
+     *
+     * Access is restricted to admins/trainers via the `can:trainer` route
+     * middleware (see routes/api.php) — that middleware, not this
+     * `authorize('view', ...)` call, is the actual access boundary against
+     * customers, who SHALL NOT see this overview even for their own dog.
+     * The authorize() call below is defense-in-depth, consistent with the
+     * other methods in this controller.
+     */
+    public function overview(Dog $dog): JsonResponse
+    {
+        $this->authorize('view', $dog);
+
+        $dog->load([
+            'customer.user',
+            'customer.trainer',
+            'anamnesisResponses' => fn ($query) => $query->orderBy('completed_at', 'desc'),
+            'anamnesisResponses.template',
+            'anamnesisResponses.completedBy',
+            'trainingLogs' => fn ($query) => $query->orderBy('created_at', 'desc'),
+            'trainingLogs.trainer',
+            'trainingLogs.attachments',
+            'bookings' => fn ($query) => $query->orderBy('booking_date', 'desc'),
+            'bookings.trainingSession.course',
+        ]);
+
+        $courses = $dog->bookings
+            ->map(function ($booking) {
+                /** @var TrainingSession|null $trainingSession */
+                $trainingSession = $booking->trainingSession;
+
+                return $trainingSession?->course;
+            })
+            ->filter()
+            ->unique('id')
+            ->values();
+
+        return response()->json([
+            'dog' => new DogResource($dog),
+            'courses' => CourseResource::collection($courses),
+        ]);
     }
 }
