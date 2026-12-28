@@ -93,32 +93,26 @@
     />
 
     <!-- Customer Form Modal -->
-    <CustomerFormModal 
-      :is-open="showFormModal" 
+    <CustomerFormModal
+      :is-open="showFormModal"
       :customer="selectedCustomer"
       @close="closeFormModal"
       @saved="handleCustomerSaved"
-    />
-
-    <!-- Customer Detail Modal -->
-    <CustomerDetailModal
-      :is-open="showDetailModal"
-      :customer="selectedCustomer"
-      @close="closeDetailModal"
-      @edit="editCustomer"
     />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import apiClient from '@/api/client'
 import CustomerFormModal from '@/components/CustomerFormModal.vue'
-import CustomerDetailModal from '@/components/CustomerDetailModal.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import PaginationControls from '@/components/PaginationControls.vue'
-import { handleApiError, showSuccess } from '@/utils/errorHandler'
+import { handleApiError, showSuccess, showWarning } from '@/utils/errorHandler'
 import { usePagination } from '@/composables/usePagination'
+
+const router = useRouter()
 
 const loading = ref(true)
 const error = ref<string | null>(null)
@@ -126,7 +120,6 @@ const forbidden = ref(false)
 const searchQuery = ref('')
 const customers = ref<any[]>([])
 const showFormModal = ref(false)
-const showDetailModal = ref(false)
 const selectedCustomer = ref<any>(null)
 
 const { currentPage, lastPage, total, updateFromMeta, resetPage } = usePagination()
@@ -182,21 +175,21 @@ function openCreateModal() {
 function editCustomer(customer: any) {
   selectedCustomer.value = customer
   showFormModal.value = true
-  showDetailModal.value = false
 }
 
 function viewCustomer(customer: any) {
-  selectedCustomer.value = customer
-  showDetailModal.value = true
+  const dogs = customer.dogs ?? []
+  if (dogs.length === 1) {
+    router.push({ name: 'DogOverview', params: { id: dogs[0].id } })
+  } else if (dogs.length > 1) {
+    router.push({ name: 'Dogs', query: { customerId: String(customer.id) } })
+  } else {
+    showWarning('Kein Hund vorhanden', 'Dieser Kunde hat noch keinen Hund.')
+  }
 }
 
 function closeFormModal() {
   showFormModal.value = false
-  selectedCustomer.value = null
-}
-
-function closeDetailModal() {
-  showDetailModal.value = false
   selectedCustomer.value = null
 }
 

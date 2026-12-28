@@ -199,19 +199,19 @@
      `CustomerDetailModal` im Projekt existieren (`grep -r
      CustomerDetailModal frontend/src` liefert keine Treffer mehr).
 - **Akzeptanzkriterien:**
-  - [ ] `frontend/src/components/CustomerDetailModal.vue` existiert
+  - [x] `frontend/src/components/CustomerDetailModal.vue` existiert
         nicht mehr; keine Datei im Projekt importiert sie noch.
-  - [ ] Klick auf einen Kunden mit genau einem Hund in
+  - [x] Klick auf einen Kunden mit genau einem Hund in
         `CustomersView.vue` navigiert direkt zu
         `/app/dogs/{dieserHund}`.
-  - [ ] Klick auf einen Kunden mit mehreren Hunden navigiert zu
+  - [x] Klick auf einen Kunden mit mehreren Hunden navigiert zu
         `/app/dogs?customerId={kunde}` und die Liste dort zeigt nur
         die Hunde dieses Kunden.
-  - [ ] Klick auf einen Kunden ohne Hund zeigt einen Hinweis-Toast statt
+  - [x] Klick auf einen Kunden ohne Hund zeigt einen Hinweis-Toast statt
         einer Navigation oder eines Fehlers.
-  - [ ] Klick auf eine Hunde-Karte in `DogsView.vue` navigiert zu
+  - [x] Klick auf eine Hunde-Karte in `DogsView.vue` navigiert zu
         `/app/dogs/{dieserHund}`.
-  - [ ] Der "Bearbeiten"-Button in `CustomersView.vue` öffnet weiterhin
+  - [x] Der "Bearbeiten"-Button in `CustomersView.vue` öffnet weiterhin
         `CustomerFormModal` wie bisher (keine Regression).
-  - [ ] `npm run lint`, `npm run test` (Vitest) laufen fehlerfrei.
-  - [ ] `npm run build` läuft ohne Warnings durch.
+  - [x] `npm run lint`, `npm run test` (Vitest) laufen fehlerfrei.
+  - [x] `npm run build` läuft ohne Warnings durch.
