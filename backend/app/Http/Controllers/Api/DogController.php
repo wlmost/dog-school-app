@@ -291,6 +291,32 @@ class DogController extends Controller
             'bookings.trainingSession.course',
         ]);
 
+        // AnamnesisResponseResource::toArray() reads $this->dog (and
+        // $this->dog->customer->user) to denormalize dogName/customerName.
+        // Laravel does not back-fill the inverse "dog" relation on hasMany
+        // children automatically, so without this each anamnesis response
+        // would trigger its own lazy-loaded query for a dog we already have
+        // fully loaded above (classic N+1).
+        //
+        // We reuse the already-loaded $dog instance instead of re-querying,
+        // but via a clone with its own collection relations (anamnesisResponses,
+        // bookings, trainingLogs) unset: AnamnesisResponseResource also renders
+        // a full nested "dog" => new DogResource(...) whenever the "dog"
+        // relation is loaded. Pointing that back at the original $dog — which
+        // still has its full anamnesisResponses collection loaded — would
+        // create a direct cycle (dog -> response -> dog -> response -> ...),
+        // which json_encode() cannot serialize (observed as a 500 "Maximum
+        // stack depth exceeded" during testing). The clone keeps "customer.user"
+        // (needed for customerName) while breaking the cycle.
+        $dogForAnamnesisResponses = clone $dog;
+        $dogForAnamnesisResponses->unsetRelation('anamnesisResponses');
+        $dogForAnamnesisResponses->unsetRelation('bookings');
+        $dogForAnamnesisResponses->unsetRelation('trainingLogs');
+
+        $dog->anamnesisResponses->each(
+            fn ($response) => $response->setRelation('dog', $dogForAnamnesisResponses)
+        );
+
         $courses = $dog->bookings
             ->map(function ($booking) {
                 /** @var TrainingSession|null $trainingSession */

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Vaccination;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -882,7 +883,7 @@ describe('Dog API - Upload Image', function () {
 });
 
 describe('Dog API - Overview', function () {
-    test('admin receives the aggregated team overview for a dog', function () {
+    it('liefert für einen admin die aggregierte team-übersicht eines hundes', function () {
         $admin = User::factory()->admin()->create();
         $trainerUser = User::factory()->trainer()->create();
         $customer = Customer::factory()->for($trainerUser, 'trainer')->create();
@@ -919,7 +920,7 @@ describe('Dog API - Overview', function () {
             ->assertJsonCount(1, 'courses');
     });
 
-    test('trainer receives the overview even for a dog not assigned to them', function () {
+    it('liefert die übersicht für einen trainer auch für einen hund der ihm nicht zugeordnet ist', function () {
         $trainer = User::factory()->trainer()->create();
         $otherTrainer = User::factory()->trainer()->create();
         $customer = Customer::factory()->for($otherTrainer, 'trainer')->create();
@@ -932,7 +933,7 @@ describe('Dog API - Overview', function () {
             ->assertJsonPath('dog.id', $dog->id);
     });
 
-    test('trainer receives the overview for a dog whose customer has no assigned trainer', function () {
+    it('liefert die übersicht für einen trainer wenn der kunde des hundes keinen zugeordneten trainer hat', function () {
         $trainer = User::factory()->trainer()->create();
         $customer = Customer::factory()->create(['trainer_id' => null]);
         $dog = Dog::factory()->for($customer)->create();
@@ -944,7 +945,7 @@ describe('Dog API - Overview', function () {
             ->assertJsonPath('dog.id', $dog->id);
     });
 
-    test('customer is forbidden from viewing the overview of their own dog', function () {
+    it('weist die übersicht für einen kunden auch beim eigenen hund zurück', function () {
         $customerUser = User::factory()->customer()->create();
         $customer = Customer::factory()->for($customerUser, 'user')->create();
         $dog = Dog::factory()->for($customer)->create();
@@ -955,7 +956,7 @@ describe('Dog API - Overview', function () {
         $response->assertStatus(403);
     });
 
-    test('unauthenticated request is rejected', function () {
+    it('weist eine nicht authentifizierte anfrage zurück', function () {
         $dog = Dog::factory()->create();
 
         $response = $this->getJson("/api/v1/dogs/{$dog->id}/overview");
@@ -963,7 +964,7 @@ describe('Dog API - Overview', function () {
         $response->assertStatus(401);
     });
 
-    test('training logs are sorted by created_at descending', function () {
+    it('sortiert trainingseinträge absteigend nach erstellungsdatum', function () {
         $admin = User::factory()->admin()->create();
         $dog = Dog::factory()->create();
 
@@ -980,7 +981,7 @@ describe('Dog API - Overview', function () {
             ->assertJsonPath('dog.trainingLogs.1.id', $older->id);
     });
 
-    test('bookings are sorted by booking_date descending', function () {
+    it('sortiert buchungen absteigend nach buchungsdatum', function () {
         $admin = User::factory()->admin()->create();
         $customer = Customer::factory()->create();
         $dog = Dog::factory()->for($customer)->create();
@@ -1004,7 +1005,7 @@ describe('Dog API - Overview', function () {
             ->assertJsonPath('dog.bookings.1.id', $older->id);
     });
 
-    test('anamnesis responses are sorted by completed_at descending', function () {
+    it('sortiert anamnese-antworten absteigend nach abschlussdatum', function () {
         $admin = User::factory()->admin()->create();
         $dog = Dog::factory()->create();
 
@@ -1023,7 +1024,7 @@ describe('Dog API - Overview', function () {
             ->assertJsonPath('dog.anamnesisResponses.1.id', $older->id);
     });
 
-    test('courses are deduplicated across multiple bookings for the same course', function () {
+    it('dedupliziert kurse über mehrere buchungen desselben kurses hinweg', function () {
         $admin = User::factory()->admin()->create();
         $customer = Customer::factory()->create();
         $dog = Dog::factory()->for($customer)->create();
@@ -1046,7 +1047,7 @@ describe('Dog API - Overview', function () {
             ->assertJsonPath('courses.0.id', $course->id);
     });
 
-    test('dog without anamnesis, bookings or training logs returns empty lists', function () {
+    it('liefert leere listen für einen hund ohne anamnese, buchungen oder trainingseinträge', function () {
         $admin = User::factory()->admin()->create();
         $dog = Dog::factory()->create();
 
@@ -1058,5 +1059,42 @@ describe('Dog API - Overview', function () {
             ->assertJsonCount(0, 'dog.trainingLogs')
             ->assertJsonCount(0, 'dog.bookings')
             ->assertJsonCount(0, 'courses');
+    });
+
+    it('löst für mehrere anamnese-antworten desselben hundes keine zusätzlichen queries aus und befüllt dogname/customername korrekt', function () {
+        $admin = User::factory()->admin()->create();
+        $trainerUser = User::factory()->trainer()->create();
+        $customer = Customer::factory()->for($trainerUser, 'trainer')->create();
+        $dog = Dog::factory()->for($customer)->create();
+
+        AnamnesisResponse::factory()->count(3)->for($dog)->completed()->create();
+
+        DB::enableQueryLog();
+        $response = $this->actingAs($admin)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+        $queryCountForThreeResponses = count(DB::getQueryLog());
+        DB::flushQueryLog();
+        DB::disableQueryLog();
+
+        $response->assertStatus(200)
+            ->assertJsonCount(3, 'dog.anamnesisResponses');
+
+        foreach ($response->json('dog.anamnesisResponses') as $anamnesisResponse) {
+            expect($anamnesisResponse['dogName'])->toBe($dog->name);
+            expect($anamnesisResponse['customerName'])->toBe($customer->user->fullName);
+        }
+
+        // Fixture-Aufbau bewusst außerhalb des Query-Logs, damit nur die
+        // beiden eigentlichen overview()-Requests verglichen werden.
+        AnamnesisResponse::factory()->count(5)->for($dog)->completed()->create();
+
+        DB::enableQueryLog();
+        $this->actingAs($admin)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview")
+            ->assertStatus(200);
+        $queryCountForEightResponses = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        expect($queryCountForEightResponses)->toBe($queryCountForThreeResponses);
     });
 });
