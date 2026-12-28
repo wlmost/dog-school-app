@@ -138,20 +138,20 @@
      404 (Hund existiert nicht) und generische Fehler über denselben
      `error`-Ref-Mechanismus abfangen und anzeigen.
 - **Akzeptanzkriterien:**
-  - [ ] Route `/app/dogs/:id` lädt `DogOverviewView.vue` und zeigt alle
+  - [x] Route `/app/dogs/:id` lädt `DogOverviewView.vue` und zeigt alle
         sechs inhaltlichen Abschnitte (Halter, Hund, Anamnesen,
         Geplante Trainings, Durchgeführte Trainings, Kurse) plus den
         Medien-Platzhalter.
-  - [ ] Ein Hund ohne Anamnesen/Buchungen/Trainingslogs/Kurse zeigt für
+  - [x] Ein Hund ohne Anamnesen/Buchungen/Trainingslogs/Kurse zeigt für
         den jeweiligen Abschnitt einen Leer-Zustand (z. B. "Keine
         Anamnesen vorhanden") statt eines Fehlers oder einer leeren
         weißen Fläche.
-  - [ ] Ein ungültiger/nicht existierender `:id`-Parameter zeigt eine
+  - [x] Ein ungültiger/nicht existierender `:id`-Parameter zeigt eine
         verständliche Fehlermeldung statt eines Absturzes.
-  - [ ] Der Medien-Platzhalter-Abschnitt enthält keinerlei
+  - [x] Der Medien-Platzhalter-Abschnitt enthält keinerlei
         Upload-Formular, keinen Datei-Input und keinen API-Aufruf.
-  - [ ] `npm run lint`, `npm run test` (Vitest) laufen fehlerfrei.
-  - [ ] `npm run build` läuft ohne Warnings durch.
+  - [x] `npm run lint`, `npm run test` (Vitest) laufen fehlerfrei.
+  - [x] `npm run build` läuft ohne Warnings durch.
 
 ## T03: `CustomerDetailModal.vue` entfernen, Navigation in `CustomersView.vue` und `DogsView.vue` verdrahten
 - **Agent:** dev-typescript

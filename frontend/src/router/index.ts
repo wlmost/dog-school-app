@@ -94,6 +94,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Hunde' }
       },
       {
+        path: 'dogs/:id',
+        name: 'DogOverview',
+        component: () => import('@/views/dogs/DogOverviewView.vue'),
+        meta: { title: 'Team-Übersicht', requiresRole: 'trainer' }
+      },
+      {
         path: 'anamnesis',
         name: 'Anamnesis',
         component: () => import('@/views/anamnesis/AnamnesisView.vue'),
