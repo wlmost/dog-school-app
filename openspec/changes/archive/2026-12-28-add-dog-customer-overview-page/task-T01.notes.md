@@ -127,3 +127,69 @@ Datei-Scopes — ggf. als kleiner Folge-Cleanup.
 - Mögliche spätere Aufräumarbeit (nicht Teil von T01, siehe oben):
   generisches `@return BelongsTo<TrainingSession, Booking>`-Docblock auf
   `Booking::session()`/`trainingSession()` ergänzen.
+
+## Nachbesserung (Review-Sollte-Punkte, `task-T03.review.md`)
+
+Zwei "Sollte"-Befunde aus dem Gesamt-Review (`task-T03.review.md`) wurden
+nachträglich behoben, auf ausdrücklichen Wunsch des Users vor Archivierung:
+
+### N+1 bei Anamnese-Einträgen (`DogController.php::overview()`)
+
+`AnamnesisResponseResource::toArray()` liest unconditional `$this->dog`
+(für `dogName`/`customerName`), aber `overview()` lädt die inverse
+`dog`-Relation auf den einzelnen `AnamnesisResponse`-Instanzen nicht
+automatisch mit (Laravel füllt `hasMany`-Rückrelationen nicht selbst).
+Fix: nach dem bestehenden `$dog->load([...])` wird die Relation manuell
+gesetzt:
+
+```php
+$dog->anamnesisResponses->each(
+    fn ($response) => $response->setRelation('dog', $dogForAnamnesisResponses)
+);
+```
+
+**Abweichung von der ursprünglich vorgeschlagenen Lösung:** Der naheliegende
+erste Versuch, direkt `$dog` (statt eines Klons) als inverse Relation zu
+setzen, führte in der Praxis zu einem HTTP 500 ("Maximum stack depth
+exceeded" beim JSON-Encoding, durch lokalen Testlauf verifiziert). Grund:
+`AnamnesisResponseResource` rendert zusätzlich ein volles verschachteltes
+`'dog' => new DogResource($this->whenLoaded('dog'))`. Zeigt man das direkt
+auf das Original-`$dog`, das noch seine komplette `anamnesisResponses`-
+Collection geladen hat, entsteht ein echter Zyklus
+(`dog → response → dog → response → ...`), den `json_encode()` nicht
+auflösen kann. Lösung: ein `clone $dog`, auf dem die Collection-Relationen
+(`anamnesisResponses`, `bookings`, `trainingLogs`) per `unsetRelation(...)`
+entfernt werden, bevor er als inverse Relation gesetzt wird. `customer.user`
+bleibt auf dem Klon erhalten (wird für `customerName` gebraucht), der Zyklus
+ist damit durchbrochen. Siehe Code-Kommentar in `DogController.php` für
+Details.
+
+Neuer Test `Dog API - Overview → it löst für mehrere anamnese-antworten
+desselben hundes keine zusätzlichen queries aus und befüllt
+dogname/customername korrekt` (`DogApiTest.php`) prüft per
+`DB::enableQueryLog()`/`DB::getQueryLog()` (Muster aus
+`AnamnesisTemplateSharingTest.php:251-276` übernommen), dass die Query-Zahl
+bei 3 vs. 8 Anamnese-Einträgen desselben Hundes identisch bleibt, und dass
+`dogName`/`customerName` für jeden Eintrag korrekt befüllt sind.
+
+**Bewusst nicht angefasst:** analoges N+1-Potenzial bei Kurs-/
+Trainingseinträgen (`CourseResource`/`TrainingSessionResource`,
+`Course::isFull()` o. ä.) ist laut expliziter Vorgabe **nicht** Teil dieser
+Nachbesserung — siehe offene Triage-Datei
+`openspec/triage/20261228-2140-course-isfull-n-plus-one.md`.
+
+### Test-Stil (`it()` statt `test()`)
+
+Alle Testfälle im Block `describe('Dog API - Overview', ...)` wurden von
+`test('...', function () {...})` auf `it('...', function () {...})`
+umgestellt, mit deutschen, satzförmigen Namen im Indikativ (TESTING.md
+Abschnitt 2.1), z. B. `it('liefert für einen admin die aggregierte
+team-übersicht eines hundes', ...)`. Die übrigen ~51 Bestandstests
+in derselben Datei (Blöcke `Dog API - Index/Show/Store/Update/Delete/
+Related Resources/Upload Image`) wurden bewusst **nicht** angefasst
+(kein Stilbruch-Zwang laut TESTING.md-Einleitung: "Bestand wird nicht
+rückwirkend angepasst").
+
+QA nach beiden Fixes: `docker compose exec php composer qa` — grün,
+1004 passed, 3 skipped (unverändert vorbestehende SQLite-Concurrency-Skips,
+siehe oben).
