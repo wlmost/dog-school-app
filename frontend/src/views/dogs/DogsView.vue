@@ -117,6 +117,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import apiClient from '@/api/client'
 import DogFormModal from '@/components/DogFormModal.vue'
@@ -127,6 +128,8 @@ import PaginationControls from '@/components/PaginationControls.vue'
 import { handleApiError, showSuccess } from '@/utils/errorHandler'
 import { usePagination } from '@/composables/usePagination'
 
+const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const user = computed(() => authStore.user)
 
@@ -159,7 +162,10 @@ async function loadDogs() {
     if (searchQuery.value) {
       params.search = searchQuery.value
     }
-    
+    if (route.query.customerId) {
+      params.customerId = route.query.customerId
+    }
+
     const response = await apiClient.get('/api/v1/dogs', { params })
     dogs.value = response.data.data
     if (response.data.meta) {
@@ -195,8 +201,7 @@ function editDog(dog: any) {
 }
 
 function viewDog(dog: any) {
-  // Could open a detail modal here
-  selectedDog.value = dog
+  router.push({ name: 'DogOverview', params: { id: dog.id } })
 }
 
 function closeFormModal() {
