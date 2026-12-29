@@ -235,13 +235,13 @@
      `frontend/src/api/*.test.ts`-Dateien, falls vorhanden — sonst
      analog zu Komponenten-Tests mit `vi.mock`).
 - **Akzeptanzkriterien:**
-  - [ ] `AttachmentList.vue` kompiliert und funktioniert unverändert
+  - [x] `AttachmentList.vue` kompiliert und funktioniert unverändert
         für den bestehenden Aufrufer in `DogOverviewView.vue:171-178`
         (Training-Log-Anhänge) — keine Regression.
-  - [ ] `AttachmentList.vue` akzeptiert ein `DogAttachment[]`-Array
+  - [x] `AttachmentList.vue` akzeptiert ein `DogAttachment[]`-Array
         (aus `dogAttachments.ts`) ohne TypeScript-Fehler.
-  - [ ] `npm run lint`, `npm run test` (Vitest) laufen fehlerfrei.
-  - [ ] `npm run build` (inkl. `vue-tsc -b`) läuft ohne Warnings durch.
+  - [x] `npm run lint`, `npm run test` (Vitest) laufen fehlerfrei.
+  - [x] `npm run build` (inkl. `vue-tsc -b`) läuft ohne Warnings durch.
 
 ## T04: Medien-Abschnitt in `DogOverviewView.vue` mit echter Upload-/Lösch-Funktionalität
 - **Agent:** dev-typescript

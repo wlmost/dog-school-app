@@ -69,14 +69,14 @@
         <div class="aspect-square bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
           <img
             v-if="attachment.fileType === 'image'"
-            :src="getPublicUrl(attachment.filePath)"
+            :src="resolveUrl(attachment)"
             :alt="attachment.fileName"
             class="w-full h-full object-cover"
             @error="handleImageError"
           />
           <video
             v-else-if="attachment.fileType === 'video'"
-            :src="getPublicUrl(attachment.filePath)"
+            :src="resolveUrl(attachment)"
             class="w-full h-full object-cover"
             preload="metadata"
           />
@@ -262,27 +262,52 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import type { TrainingAttachment } from '@/api/trainingAttachments'
 import { trainingAttachmentsApi } from '@/api/trainingAttachments'
 
+/**
+ * Narrow structural type covering only the fields this component actually
+ * uses. Both `TrainingAttachment` (@/api/trainingAttachments) and
+ * `DogAttachment` (@/api/dogAttachments) satisfy it without changes to
+ * either API module. `url` is optional: the backend-supplied public URL
+ * (e.g. on `DogAttachment`) takes precedence over `getPublicUrl(filePath)`
+ * when present (see resolveUrl()).
+ */
+export interface GenericAttachment {
+  id: number
+  fileType: 'image' | 'video' | 'document'
+  filePath: string
+  fileName: string
+  uploadedAt: string
+  downloadUrl: string
+  url?: string
+}
+
 interface Props {
-  attachments: TrainingAttachment[]
+  attachments: GenericAttachment[]
   loading?: boolean
   viewMode?: 'grid' | 'list'
   showFilters?: boolean
   canDelete?: boolean
+  /**
+   * Builds the public display URL from a `filePath`. Only used as a
+   * fallback when an attachment has no `url` field of its own (see
+   * resolveUrl()). Defaults to the training-attachment URL scheme so the
+   * existing call site in DogOverviewView.vue keeps working unchanged.
+   */
+  getPublicUrl?: (filePath: string) => string
 }
 
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
   viewMode: 'grid',
   showFilters: true,
-  canDelete: true
+  canDelete: true,
+  getPublicUrl: (filePath: string) => trainingAttachmentsApi.getPublicUrl(filePath)
 })
 
 const emit = defineEmits<{
-  delete: [attachment: TrainingAttachment]
-  view: [attachment: TrainingAttachment]
+  delete: [attachment: GenericAttachment]
+  view: [attachment: GenericAttachment]
 }>()
 
 const activeFilter = ref<string | null>(null)
@@ -303,21 +328,21 @@ function filterByType(type: string | null) {
   activeFilter.value = type
 }
 
-function getPublicUrl(filePath: string): string {
-  return trainingAttachmentsApi.getPublicUrl(filePath)
+function resolveUrl(attachment: GenericAttachment): string {
+  return attachment.url ?? props.getPublicUrl(attachment.filePath)
 }
 
-function viewAttachment(attachment: TrainingAttachment) {
+function viewAttachment(attachment: GenericAttachment) {
   emit('view', attachment)
   // Open in new tab
-  window.open(getPublicUrl(attachment.filePath), '_blank')
+  window.open(resolveUrl(attachment), '_blank')
 }
 
-function downloadAttachment(attachment: TrainingAttachment) {
+function downloadAttachment(attachment: GenericAttachment) {
   window.open(attachment.downloadUrl, '_blank')
 }
 
-function deleteAttachment(attachment: TrainingAttachment) {
+function deleteAttachment(attachment: GenericAttachment) {
   if (confirm(`Möchten Sie "${attachment.fileName}" wirklich löschen?`)) {
     emit('delete', attachment)
   }
