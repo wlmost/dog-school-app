@@ -95,7 +95,7 @@ describe('DogOverviewView', () => {
   })
 
   describe('Abschnitte mit Daten', () => {
-    it('zeigt alle sechs inhaltlichen Abschnitte plus den Medien-Platzhalter', async () => {
+    it('zeigt alle sechs inhaltlichen Abschnitte plus den Medien-Abschnitt', async () => {
       vi.mocked(apiClient.get).mockResolvedValue({ data: makeOverviewResponse() })
 
       const wrapper = mountView()
@@ -255,17 +255,123 @@ describe('DogOverviewView', () => {
     })
   })
 
-  describe('Medien-Platzhalter', () => {
-    it('zeigt nur einen Hinweistext ohne Upload-Formular, Datei-Input oder zusätzlichen API-Aufruf', async () => {
-      vi.mocked(apiClient.get).mockResolvedValue({ data: makeOverviewResponse() })
+  describe('Medien', () => {
+    // Shape exakt wie von `DogAttachmentResource` geliefert (siehe
+    // task-T02.notes.md / task-T03.notes.md): camelCase, inkl. fertigem
+    // `url`-Feld, das `AttachmentList.vue` gegenüber `getPublicUrl`
+    // bevorzugt.
+    const attachmentFixture = {
+      id: 1,
+      dogId: 1,
+      fileType: 'image',
+      filePath: 'dog-attachments/1/a.jpg',
+      fileName: 'a.jpg',
+      uploadedAt: '2026-05-01T10:00:00Z',
+      url: 'http://localhost/storage/dog-attachments/1/a.jpg',
+      downloadUrl: '/api/v1/dog-attachments/1/download',
+      createdAt: '2026-05-01T10:00:00Z',
+      updatedAt: '2026-05-01T10:00:00Z',
+    }
+
+    function selectFile(wrapper: ReturnType<typeof mountView>, file: File) {
+      const input = wrapper.find('input[type="file"]')
+      Object.defineProperty(input.element, 'files', { value: [file], writable: false })
+      return input.trigger('change')
+    }
+
+    it('zeigt den Upload-Button und, falls vorhanden, bereits hochgeladene Medien', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: makeOverviewResponse({ dog: { attachments: [attachmentFixture] } }),
+      })
 
       const wrapper = mountView()
       await flushPromises()
 
-      expect(wrapper.text()).toContain('folgen in einem späteren Release')
-      expect(wrapper.find('input[type="file"]').exists()).toBe(false)
-      expect(wrapper.find('form').exists()).toBe(false)
-      expect(apiClient.get).toHaveBeenCalledTimes(1)
+      expect(wrapper.find('input[type="file"]').exists()).toBe(true)
+      expect(wrapper.text()).toContain('Datei hochladen')
+      expect(wrapper.text()).toContain('a.jpg')
+    })
+
+    it('fügt einen erfolgreichen Upload ohne vollständigen Seiten-Reload der Liste hinzu', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({ data: makeOverviewResponse() })
+      vi.mocked(apiClient.post).mockResolvedValue({ data: { data: attachmentFixture } })
+
+      const wrapper = mountView()
+      await flushPromises()
+
+      const file = new File(['bild'], 'a.jpg', { type: 'image/jpeg' })
+      await selectFile(wrapper, file)
+      await flushPromises()
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        '/api/v1/dogs/1/attachments',
+        expect.any(FormData),
+        expect.objectContaining({ headers: { 'Content-Type': 'multipart/form-data' } }),
+      )
+      expect(apiClient.get).toHaveBeenCalledTimes(1) // kein Reload der gesamten Übersicht
+      expect(wrapper.text()).toContain('a.jpg')
+    })
+
+    it('zeigt die typ-spezifische deutsche Fehlermeldung bei einem abgelehnten Upload (422), ohne die Seite in einen Fehlerzustand zu versetzen', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({ data: makeOverviewResponse() })
+      vi.mocked(apiClient.post).mockRejectedValue({
+        response: {
+          status: 422,
+          data: { errors: { file: ['Das Video darf maximal 512 MB groß sein.'] } },
+        },
+      })
+
+      const wrapper = mountView()
+      await flushPromises()
+
+      const file = new File(['video'], 'b.mp4', { type: 'video/mp4' })
+      await selectFile(wrapper, file)
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('Das Video darf maximal 512 MB groß sein.')
+      // Seite bleibt vollständig nutzbar, kein globaler Fehlerzustand
+      expect(wrapper.text()).toContain('Halter-Stammdaten')
+      expect(wrapper.find('input[type="file"]').exists()).toBe(true)
+    })
+
+    it('entfernt einen Anhang nach Bestätigung ohne vollständigen Seiten-Reload', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: makeOverviewResponse({ dog: { attachments: [attachmentFixture] } }),
+      })
+      vi.mocked(apiClient.delete).mockResolvedValue({ data: null })
+      vi.stubGlobal('confirm', vi.fn(() => true))
+
+      const wrapper = mountView()
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('a.jpg')
+
+      await wrapper.find('button[title="Löschen"]').trigger('click')
+      await flushPromises()
+
+      expect(apiClient.delete).toHaveBeenCalledWith('/api/v1/dog-attachments/1')
+      expect(apiClient.get).toHaveBeenCalledTimes(1) // kein Reload der gesamten Übersicht
+      expect(wrapper.text()).not.toContain('a.jpg')
+
+      vi.unstubAllGlobals()
+    })
+
+    it('löscht nicht, wenn der Bestätigungsdialog abgebrochen wird', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({
+        data: makeOverviewResponse({ dog: { attachments: [attachmentFixture] } }),
+      })
+      vi.stubGlobal('confirm', vi.fn(() => false))
+
+      const wrapper = mountView()
+      await flushPromises()
+
+      await wrapper.find('button[title="Löschen"]').trigger('click')
+      await flushPromises()
+
+      expect(apiClient.delete).not.toHaveBeenCalled()
+      expect(wrapper.text()).toContain('a.jpg')
+
+      vi.unstubAllGlobals()
     })
   })
 

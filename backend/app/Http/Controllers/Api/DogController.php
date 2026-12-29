@@ -289,6 +289,7 @@ class DogController extends Controller
             'trainingLogs.attachments',
             'bookings' => fn ($query) => $query->orderBy('booking_date', 'desc'),
             'bookings.trainingSession.course',
+            'attachments' => fn ($query) => $query->orderBy('uploaded_at', 'desc'),
         ]);
 
         // AnamnesisResponseResource::toArray() reads $this->dog (and

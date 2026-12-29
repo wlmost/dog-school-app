@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Course;
 use App\Models\Customer;
 use App\Models\Dog;
+use App\Models\DogAttachment;
 use App\Models\TrainingLog;
 use App\Models\TrainingSession;
 use App\Models\User;
@@ -910,6 +911,7 @@ describe('Dog API - Overview', function () {
                     'anamnesisResponses',
                     'trainingLogs',
                     'bookings',
+                    'attachments',
                 ],
                 'courses',
             ])
@@ -1024,6 +1026,45 @@ describe('Dog API - Overview', function () {
             ->assertJsonPath('dog.anamnesisResponses.1.id', $older->id);
     });
 
+    it('sortiert medien-anhänge absteigend nach upload-zeitpunkt', function () {
+        $admin = User::factory()->admin()->create();
+        $dog = Dog::factory()->create();
+
+        $older = DogAttachment::factory()->for($dog)->create(['uploaded_at' => now()->subDays(2)]);
+        $newer = DogAttachment::factory()->for($dog)->create(['uploaded_at' => now()->subDay()]);
+
+        $response = $this->actingAs($admin)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(200)
+            ->assertJsonCount(2, 'dog.attachments')
+            ->assertJsonPath('dog.attachments.0.id', $newer->id)
+            ->assertJsonPath('dog.attachments.1.id', $older->id);
+    });
+
+    it('sortiert drei medien-anhänge absteigend nach upload-zeitpunkt unabhängig von der anlage-reihenfolge', function () {
+        // Anlage-Reihenfolge (und damit auch die Auto-Increment-ID-Reihenfolge)
+        // entspricht bewusst NICHT der uploaded_at-Reihenfolge: zuerst der
+        // mittlere, dann der älteste, zuletzt der neueste Anhang. Würde die
+        // overview() versehentlich nach `id` statt nach `uploaded_at`
+        // sortieren, würde dieser Test die abweichende Reihenfolge aufdecken.
+        $admin = User::factory()->admin()->create();
+        $dog = Dog::factory()->create();
+
+        $middle = DogAttachment::factory()->for($dog)->create(['uploaded_at' => now()->subDays(5)]);
+        $oldest = DogAttachment::factory()->for($dog)->create(['uploaded_at' => now()->subDays(10)]);
+        $newest = DogAttachment::factory()->for($dog)->create(['uploaded_at' => now()->subDay()]);
+
+        $response = $this->actingAs($admin)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(200)
+            ->assertJsonCount(3, 'dog.attachments')
+            ->assertJsonPath('dog.attachments.0.id', $newest->id)
+            ->assertJsonPath('dog.attachments.1.id', $middle->id)
+            ->assertJsonPath('dog.attachments.2.id', $oldest->id);
+    });
+
     it('dedupliziert kurse über mehrere buchungen desselben kurses hinweg', function () {
         $admin = User::factory()->admin()->create();
         $customer = Customer::factory()->create();
@@ -1058,6 +1099,7 @@ describe('Dog API - Overview', function () {
             ->assertJsonCount(0, 'dog.anamnesisResponses')
             ->assertJsonCount(0, 'dog.trainingLogs')
             ->assertJsonCount(0, 'dog.bookings')
+            ->assertJsonCount(0, 'dog.attachments')
             ->assertJsonCount(0, 'courses');
     });
 

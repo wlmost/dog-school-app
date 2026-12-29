@@ -197,12 +197,38 @@
         </ul>
       </section>
 
-      <!-- Medien (Platzhalter, kein Upload in diesem Change) -->
+      <!-- Medien -->
       <section class="card">
-        <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Medien</h2>
-        <p class="text-gray-500 dark:text-gray-400">
-          Bilder, Videos und Dokumente zu diesem Hund folgen in einem späteren Release.
-        </p>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Medien</h2>
+          <label class="cursor-pointer" :class="{ 'opacity-50 pointer-events-none': uploading }">
+            <span class="btn btn-primary text-sm inline-flex items-center gap-2">
+              <span v-if="uploading" class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
+              {{ uploading ? 'Wird hochgeladen...' : 'Datei hochladen' }}
+            </span>
+            <input
+              type="file"
+              accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.avi,.pdf,.doc,.docx"
+              class="hidden"
+              :disabled="uploading"
+              @change="handleUpload"
+            />
+          </label>
+        </div>
+
+        <div
+          v-if="mediaError"
+          class="mb-4 rounded-md bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 p-3"
+        >
+          <p class="text-sm text-red-800 dark:text-red-200">{{ mediaError }}</p>
+        </div>
+
+        <AttachmentList
+          :attachments="dog.attachments ?? []"
+          :can-delete="true"
+          view-mode="grid"
+          @delete="handleDeleteAttachment"
+        />
       </section>
     </div>
   </div>
@@ -212,8 +238,9 @@
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import apiClient from '@/api/client'
-import AttachmentList from '@/components/AttachmentList.vue'
+import AttachmentList, { type GenericAttachment } from '@/components/AttachmentList.vue'
 import type { TrainingAttachment } from '@/api/trainingAttachments'
+import { dogAttachmentsApi, type DogAttachment } from '@/api/dogAttachments'
 
 interface UserSummary {
   id: number
@@ -280,6 +307,7 @@ interface DogOverview {
   anamnesisResponses?: AnamnesisResponseSummary[]
   trainingLogs?: TrainingLogSummary[]
   bookings?: BookingSummary[]
+  attachments?: DogAttachment[]
 }
 
 interface OverviewResponse {
@@ -295,6 +323,13 @@ const forbidden = ref(false)
 const notFound = ref(false)
 const dog = ref<DogOverview | null>(null)
 const courses = ref<CourseSummary[]>([])
+
+// Separater Ladezustand für den Medien-Upload, bewusst getrennt vom
+// `loading`-Ref des initialen Seitenaufbaus (tasks.md T04 Punkt 2) — ein
+// laufender Upload darf die restliche Seite nicht in den Ladezustand
+// zurückversetzen.
+const uploading = ref(false)
+const mediaError = ref<string | null>(null)
 
 onMounted(() => {
   loadOverview()
@@ -323,6 +358,56 @@ async function loadOverview() {
     }
   } finally {
     loading.value = false
+  }
+}
+
+/**
+ * Extrahiert eine für Nutzer verständliche Fehlermeldung aus einer
+ * fehlgeschlagenen Upload-/Lösch-Antwort. Bei 422-Validierungsfehlern liegt
+ * die typ-spezifische deutsche Meldung unter `errors.file[0]` (siehe
+ * `StoreDogAttachmentRequest::withValidator()`, task-T02.notes.md) — diese
+ * hat Vorrang vor der generischen `message`.
+ */
+function extractMediaErrorMessage(err: unknown): string {
+  const response = (err as { response?: { data?: { errors?: { file?: string[] }; message?: string } } })?.response
+  return (
+    response?.data?.errors?.file?.[0] ??
+    response?.data?.message ??
+    'Beim Verarbeiten der Datei ist ein Fehler aufgetreten.'
+  )
+}
+
+async function handleUpload(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  // Input sofort zurücksetzen, damit dieselbe Datei nach einem
+  // fehlgeschlagenen Versuch erneut ausgewählt werden kann.
+  input.value = ''
+  if (!file || !dog.value) return
+
+  mediaError.value = null
+  uploading.value = true
+  try {
+    const attachment = await dogAttachmentsApi.uploadAttachment(dog.value.id, file)
+    dog.value.attachments = [attachment, ...(dog.value.attachments ?? [])]
+  } catch (err) {
+    console.error('Error uploading dog attachment:', err)
+    mediaError.value = extractMediaErrorMessage(err)
+  } finally {
+    uploading.value = false
+  }
+}
+
+async function handleDeleteAttachment(attachment: GenericAttachment) {
+  if (!dog.value) return
+
+  mediaError.value = null
+  try {
+    await dogAttachmentsApi.deleteAttachment(attachment.id)
+    dog.value.attachments = (dog.value.attachments ?? []).filter((a) => a.id !== attachment.id)
+  } catch (err) {
+    console.error('Error deleting dog attachment:', err)
+    mediaError.value = extractMediaErrorMessage(err)
   }
 }
 

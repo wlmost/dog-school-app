@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\CreditPackageController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\CustomerCreditController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DogAttachmentController;
 use App\Http\Controllers\Api\DogController;
 use App\Http\Controllers\Api\DogDeletionRequestController;
 use App\Http\Controllers\Api\DogRegistrationRequestController;
@@ -124,6 +125,16 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
         ->name('dogs.overview');
     Route::post('/dogs/{dog}/request-deletion', [DogController::class, 'requestDeletion']);
     Route::post('/dogs/{dog}/upload-image', [DogController::class, 'uploadImage']);
+
+    // Dog Attachment Management (media attached to a dog, independent of
+    // any single training session) — Admin + Trainer only, same gate as
+    // the team overview above.
+    Route::middleware('can:trainer')->group(function () {
+        Route::post('/dogs/{dog}/attachments', [DogAttachmentController::class, 'store']);
+        Route::delete('/dog-attachments/{dogAttachment}', [DogAttachmentController::class, 'destroy']);
+        Route::get('/dog-attachments/{dogAttachment}/download', [DogAttachmentController::class, 'download'])
+            ->name('dog-attachments.download');
+    });
 
     // Dog Registration Requests
     Route::apiResource('dog-registration-requests', DogRegistrationRequestController::class)->only(['index', 'store', 'show']);

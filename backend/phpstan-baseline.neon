@@ -253,6 +253,12 @@ parameters:
 			path: app/Http/Resources/CustomerCreditResource.php
 
 		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Support\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Resources/DogAttachmentResource.php
+
+		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -503,6 +509,12 @@ parameters:
 			identifier: property.phpDocType
 			count: 1
 			path: app/Models/Dog.php
+
+		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\DogAttachment\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/DogAttachment.php
 
 		-
 			message: '#^Method App\\Models\\DogRegistrationRequest\:\:customer\(\) should return Illuminate\\Database\\Eloquent\\Relations\\BelongsTo\<App\\Models\\Customer, App\\Models\\DogRegistrationRequest\> but returns Illuminate\\Database\\Eloquent\\Relations\\BelongsTo\<App\\Models\\Customer, \$this\(App\\Models\\DogRegistrationRequest\)\>\.$#'

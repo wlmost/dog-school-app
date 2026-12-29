@@ -142,7 +142,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import FileUpload from '@/components/FileUpload.vue'
-import AttachmentList from '@/components/AttachmentList.vue'
+import AttachmentList, { type GenericAttachment } from '@/components/AttachmentList.vue'
 import { trainingAttachmentsApi, type TrainingAttachment } from '@/api/trainingAttachments'
 import { useToastStore } from '@/stores/toast'
 
@@ -211,7 +211,7 @@ function handleUploadError(message: string) {
   toastStore.error(message)
 }
 
-async function handleDelete(attachment: TrainingAttachment) {
+async function handleDelete(attachment: GenericAttachment) {
   try {
     await trainingAttachmentsApi.deleteAttachment(attachment.id)
     attachments.value = attachments.value.filter(a => a.id !== attachment.id)
@@ -222,7 +222,7 @@ async function handleDelete(attachment: TrainingAttachment) {
   }
 }
 
-function handleView(attachment: TrainingAttachment) {
+function handleView(attachment: GenericAttachment) {
   console.log('Viewing attachment:', attachment)
 }
 </script>

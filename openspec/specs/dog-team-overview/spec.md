@@ -1,3 +1,15 @@
+## Purpose
+
+Diese Spezifikation beschreibt die aggregierte "Mensch-Hund-Team"-Übersichtsseite,
+die Trainer und Admin für einen einzelnen Hund aufrufen können, um
+Halter-Stammdaten, Hunde-Stammdaten, Anamnesen, Buchungen (geplante
+Trainings), Trainingsdokumentation (durchgeführte Trainings), Kurse
+und hundebezogene Medien (Bilder, Videos, Dokumente) auf einen Blick
+zu sehen, statt mehrere getrennte Ansichten öffnen zu müssen. Sie
+ersetzt das frühere, auf Basis-Stammdaten beschränkte
+`CustomerDetailModal.vue` und ist ausschließlich für den internen
+Trainer-/Admin-Bereich zugänglich, nicht für Customer-Nutzer.
+
 ## Requirements
 
 ### Requirement: Trainer und Admin können die aggregierte Team-Übersicht eines Hundes abrufen
@@ -95,14 +107,25 @@ erreichbar sein.
 
 ### Requirement: Die Übersichtsseite reserviert einen Medien-Platzhalter ohne Upload-Funktionalität
 
-Die Team-Übersichtsseite SHALL einen sichtbaren Abschnitt für künftige
-Medien (Bilder, Videos, Dokumente) zu diesem Hund enthalten, der
-ausschließlich informativ ist. Dieser Abschnitt SHALL keine
-Upload-, Anzeige- oder Lösch-Funktionalität für Medien bereitstellen.
+Die Team-Übersichtsseite SHALL einen sichtbaren Abschnitt für Medien
+(Bilder, Videos, Dokumente) zu diesem Hund enthalten. Dieser Abschnitt
+SHALL vorhandene Medien-Anhänge anzeigen und Upload- sowie
+Lösch-Funktionalität für Medien bereitstellen (siehe Capability
+`dog-media-upload` für die vollständigen Anforderungen an Upload,
+Löschen und Download). Dieser Abschnitt ersetzt den bisherigen reinen
+Hinweistext-Platzhalter.
 
-#### Scenario: Medien-Abschnitt zeigt nur einen Hinweis
+#### Scenario: Medien-Abschnitt zeigt vorhandene Medien und Upload-Möglichkeit
 - **GIVEN** ein Admin oder Trainer öffnet die Team-Übersichtsseite
   eines Hundes
 - **WHEN** die Seite vollständig geladen ist
-- **THEN** der Medien-Abschnitt zeigt einen Hinweistext, aber kein
-  Datei-Upload-Formular und löst keinen zusätzlichen API-Aufruf aus
+- **THEN** der Medien-Abschnitt zeigt vorhandene Medien-Anhänge des
+  Hundes (falls vorhanden) sowie einen Datei-Auswahl-Button zum
+  Hochladen weiterer Medien
+
+#### Scenario: Medien-Abschnitt bei einem Hund ohne Medien
+- **GIVEN** ein Admin oder Trainer öffnet die Team-Übersichtsseite
+  eines Hundes ohne vorhandene Medien-Anhänge
+- **WHEN** die Seite vollständig geladen ist
+- **THEN** der Medien-Abschnitt zeigt einen Leer-Zustand sowie den
+  Datei-Auswahl-Button zum Hochladen, keinen Fehler

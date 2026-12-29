@@ -42,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, Booking> $bookings
  * @property-read Collection<int, AnamnesisResponse> $anamnesisResponses
  * @property-read Collection<int, TrainingLog> $trainingLogs
+ * @property-read Collection<int, DogAttachment> $attachments
  */
 class Dog extends Model
 {
@@ -130,6 +131,14 @@ class Dog extends Model
     public function trainingLogs(): HasMany
     {
         return $this->hasMany(TrainingLog::class);
+    }
+
+    /**
+     * Get all media attachments for this dog.
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(DogAttachment::class);
     }
 
     /**
