@@ -56,6 +56,7 @@ class DogResource extends JsonResource
             'bookings' => BookingResource::collection($this->whenLoaded('bookings')),
             'anamnesisResponses' => AnamnesisResponseResource::collection($this->whenLoaded('anamnesisResponses')),
             'trainingLogs' => TrainingLogResource::collection($this->whenLoaded('trainingLogs')),
+            'attachments' => DogAttachmentResource::collection($this->whenLoaded('attachments')),
         ];
     }
 }

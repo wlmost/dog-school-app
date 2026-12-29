@@ -160,10 +160,10 @@
      `overview`-Testblock in `DogApiTest.php` um eine Prüfung erweitern,
      dass `attachments` im Antwort-JSON enthalten ist.
 - **Akzeptanzkriterien:**
-  - [ ] `POST /api/v1/dogs/{dog}/attachments` liefert für Trainer/Admin
+  - [x] `POST /api/v1/dogs/{dog}/attachments` liefert für Trainer/Admin
         HTTP 201 mit dem neuen Anhang (inkl. `url`), für Customer
         HTTP 403.
-  - [ ] Ein Bild >5 MB, ein Video >512 MB bzw. ein Dokument >10 MB wird
+  - [x] Ein Bild >5 MB, ein Video >512 MB bzw. ein Dokument >10 MB wird
         mit HTTP 422 und einer typ-spezifischen deutschen
         Fehlermeldung abgelehnt; ein Bild ≤5 MB/Video ≤512 MB/Dokument
         ≤10 MB wird akzeptiert. Für die Video-Grenzprüfung reicht ein
@@ -174,19 +174,19 @@
         (`UploadedFile::fake()->create('large-file.mp4', 51201,
         'video/mp4'); // 50MB + 1KB`), hier nur mit dem neuen
         512-MB-Grenzwert statt 50 MB.
-  - [ ] Eine Datei mit nicht erlaubter Erweiterung (z. B. `.exe`) wird
+  - [x] Eine Datei mit nicht erlaubter Erweiterung (z. B. `.exe`) wird
         mit HTTP 422 abgelehnt.
-  - [ ] `DELETE /api/v1/dog-attachments/{id}` liefert für **jeden**
+  - [x] `DELETE /api/v1/dog-attachments/{id}` liefert für **jeden**
         Trainer/Admin HTTP 204, unabhängig davon, wer den Anhang
         hochgeladen hat; für Customer HTTP 403. Die zugehörige Datei
         wird von der `public`-Disk entfernt.
-  - [ ] `GET /api/v1/dog-attachments/{id}/download` liefert die Datei
+  - [x] `GET /api/v1/dog-attachments/{id}/download` liefert die Datei
         für Trainer/Admin aus, HTTP 403 für Customer.
-  - [ ] `GET /api/v1/dogs/{dog}/overview` liefert zusätzlich
+  - [x] `GET /api/v1/dogs/{dog}/overview` liefert zusätzlich
         `dog.attachments` (sortiert nach `uploadedAt` absteigend).
-  - [ ] Bestehende Tests in `DogApiTest.php` (alle Blöcke, inkl.
+  - [x] Bestehende Tests in `DogApiTest.php` (alle Blöcke, inkl.
         `overview`) bleiben grün (keine Regression).
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T03: `AttachmentList.vue` verallgemeinern und `dogAttachments.ts`-API-Modul
 - **Agent:** dev-typescript
