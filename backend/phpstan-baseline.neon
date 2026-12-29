@@ -505,6 +505,12 @@ parameters:
 			path: app/Models/Dog.php
 
 		-
+			message: '#^PHPDoc type array\<int, string\> of property App\\Models\\DogAttachment\:\:\$fillable is not covariant with PHPDoc type list\<string\> of overridden property Illuminate\\Database\\Eloquent\\Model\:\:\$fillable\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: app/Models/DogAttachment.php
+
+		-
 			message: '#^Method App\\Models\\DogRegistrationRequest\:\:customer\(\) should return Illuminate\\Database\\Eloquent\\Relations\\BelongsTo\<App\\Models\\Customer, App\\Models\\DogRegistrationRequest\> but returns Illuminate\\Database\\Eloquent\\Relations\\BelongsTo\<App\\Models\\Customer, \$this\(App\\Models\\DogRegistrationRequest\)\>\.$#'
 			identifier: return.type
 			count: 1

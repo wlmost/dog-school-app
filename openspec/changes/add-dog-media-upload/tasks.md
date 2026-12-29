@@ -53,15 +53,15 @@
        siehe `design.md` Kontext — im Repo existiert kein
        `AuthServiceProvider.php`).
 - **Akzeptanzkriterien:**
-  - [ ] `php artisan migrate` (lokal, Postgres) und die CI-Matrix
+  - [x] `php artisan migrate` (lokal, Postgres) und die CI-Matrix
         (`.github/workflows/ci.yml`, MySQL **und** Postgres) laufen die
         neue Migration ohne Fehler durch.
-  - [ ] `Dog::attachments()` liefert alle `DogAttachment`-Datensätze
+  - [x] `Dog::attachments()` liefert alle `DogAttachment`-Datensätze
         des Hundes.
-  - [ ] `DogAttachmentPolicy::create()`/`delete()` erlauben Admin und
+  - [x] `DogAttachmentPolicy::create()`/`delete()` erlauben Admin und
         Trainer, verweigern Customer — unabhängig davon, wer den
         Anhang ursprünglich hochgeladen hat.
-  - [ ] `composer qa` (lint, stan, compat-check, pest) läuft
+  - [x] `composer qa` (lint, stan, compat-check, pest) läuft
         fehlerfrei.
 
 ## T02: Upload-/Lösch-/Download-Endpunkte und Erweiterung der Team-Übersicht
