@@ -291,16 +291,16 @@
      `uploading`-Ref, keine Vermischung mit dem bestehenden
      `loading`-Ref für den initialen Seitenaufbau).
 - **Akzeptanzkriterien:**
-  - [ ] Der Medien-Abschnitt zeigt einen Upload-Button und, falls
+  - [x] Der Medien-Abschnitt zeigt einen Upload-Button und, falls
         vorhanden, die bereits hochgeladenen Medien des Hundes (Bilder/
         Videos als Vorschau, Dokumente als Icon — über
         `AttachmentList.vue`).
-  - [ ] Ein erfolgreicher Upload erscheint ohne vollständigen
+  - [x] Ein erfolgreicher Upload erscheint ohne vollständigen
         Seiten-Reload sofort in der Liste.
-  - [ ] Ein abgelehnter Upload (zu groß/falscher Typ) zeigt eine
+  - [x] Ein abgelehnter Upload (zu groß/falscher Typ) zeigt eine
         verständliche Fehlermeldung, ohne die Seite in einen
         Fehlerzustand zu versetzen.
-  - [ ] Löschen eines Anhangs (nach Bestätigung) entfernt ihn ohne
+  - [x] Löschen eines Anhangs (nach Bestätigung) entfernt ihn ohne
         vollständigen Seiten-Reload aus der Liste.
-  - [ ] `npm run lint`, `npm run test` (Vitest) laufen fehlerfrei.
-  - [ ] `npm run build` läuft ohne Warnings durch.
+  - [x] `npm run lint`, `npm run test` (Vitest) laufen fehlerfrei.
+  - [x] `npm run build` läuft ohne Warnings durch.
