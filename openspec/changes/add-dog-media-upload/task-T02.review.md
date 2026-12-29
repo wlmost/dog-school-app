@@ -1,0 +1,19 @@
+# Review: T02
+
+**Gesamtempfehlung:** ok
+
+## Muss (blockiert Abnahme)
+(keine)
+
+## Sollte (vor Merge erledigen, kann diskutiert werden)
+- **[DRY]** `backend/app/Http/Requests/StoreDogAttachmentRequest.php:97-107` (`categoryFromMimeType()`) und `backend/app/Http/Controllers/Api/DogAttachmentController.php:108-118` (`getFileTypeFromMime()`): Beide Methoden sind textuell identisch (gleiche `str_starts_with`-Kaskade `image/`→`video/`→`document`) und wurden **beide neu** in diesem Change eingeführt. Das ist eine andere Art von Duplikation als die in `design.md` Entscheidung 1 bewusst akzeptierte Duplikation zwischen dem Dog- und dem Training-Attachment-Stack — hier dupliziert sich dieselbe neue Logik innerhalb des Dog-Attachment-Features selbst, zwischen Request und Controller. Ändert sich künftig die Kategorisierungsregel (z. B. weitere Mime-Familie), muss sie an zwei Stellen synchron gehalten werden. Vorschlag: eine der beiden Methoden entfernen und die andere wiederverwenden (z. B. `DogAttachmentController` ruft `$request->categoryFromMimeType(...)` nicht auf, da `private` — stattdessen beide auf `public static` in einer der beiden Klassen heben, oder die Kategorisierung einmalig in `StoreDogAttachmentRequest` berechnen und dem Controller z. B. über ein `validated()`-Zusatzfeld oder eine schlanke gemeinsame Helfer-Methode in einer neuen, kleinen `DogAttachmentCategorizer`-Klasse zur Verfügung stellen). Kein YAGNI-Verstoß, da es sich nicht um eine neue Abstraktion über zwei fachlich unterschiedliche Domänen handelt, sondern um dieselbe Logik innerhalb eines einzigen Features.
+
+## Könnte (optional, Verbesserung)
+- **[Konsistenz]** `backend/app/Http/Controllers/Api/DogAttachmentController.php:52`: `abort(422, 'Invalid file extension')` ist englisch, während `StoreDogAttachmentRequest::SIZE_ERROR_MESSAGES`/`messages()` (z. B. `StoreDogAttachmentRequest.php:41-45,106-110`) durchgängig deutsche, nutzerfreundliche Fehlermeldungen liefern. Dieser Pfad ist nach bestandener `mimes`-Validierung praktisch unerreichbar (die erlaubten Erweiterungen sind identisch mit der `mimes`-Whitelist), daher niedrige Priorität — der Text ist 1:1 aus `TrainingAttachmentController.php` übernommen (kein neues Problem), aber bei Gelegenheit könnte er auf eine deutsche Meldung vereinheitlicht werden, falls der Pfad doch einmal erreichbar wird (z. B. bei einer Datei ohne erkennbare Erweiterung im Client-Dateinamen).
+
+## Lob (kurz, was gut gelöst wurde)
+- Die zweistufige Validierung in `StoreDogAttachmentRequest` (Basis-`mimes`-Regel + `withValidator()` für die typ-spezifische Größengrenze) ist sauber umgesetzt und hält sich an die Vorgabe aus `design.md`/`tasks.md`, die Validierungslogik vollständig im FormRequest zu belassen.
+- Die Autorisierung ist konsequent doppelt abgesichert: `can:trainer`-Middleware auf Routenebene (`backend/routes/api.php:131-137`) plus `$this->authorize(...)`-Aufrufe in jeder Controller-Action — genau das in `design.md` Entscheidung 4 beschriebene Defense-in-Depth-Muster.
+- `download()` (`DogAttachmentController.php:74-82`) prüft korrekt die tatsächliche Existenz der Datei auf der Disk, bevor ausgeliefert wird, und vermeidet damit eine 500er-Antwort bei fehlender Datei.
+- Die Dateinamens-Generierung (`'dog_'.$dog->id.'_'.Str::uuid().'.'.$extension`, `DogAttachmentController.php:56`) leitet den gespeicherten Pfad vollständig aus serverseitig kontrollierten Werten ab (keine Verwendung des Client-Originalnamens im Pfad) — das ist robuster gegen Pfad-/Dateinamens-Manipulation als das ältere `uniqid().'_'.time()`-Muster von `TrainingAttachmentController` und eine bewusste, dokumentierte Verbesserung.
+- Die `DogController::overview()`-Erweiterung und das neue `DogResource`-Feld sind minimal-invasiv (je eine Zeile) und ordnen sich sauber in die bestehende `whenLoaded`-Struktur ein.

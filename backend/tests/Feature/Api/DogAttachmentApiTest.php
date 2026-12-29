@@ -93,6 +93,24 @@ it('lädt ein dokument innerhalb des größenlimits als trainer hoch', function 
         ]);
 });
 
+it('lädt ein video exakt am 512-mb-größenlimit als trainer hoch', function () {
+    // Exakt 524288 KB (512 MB) — Grenzwert-Boundary, muss noch akzeptiert
+    // werden. Die Ablehnung einen KB darüber ist bereits durch
+    // "lehnt ein video über dem größenlimit..." unten abgedeckt.
+    $file = UploadedFile::fake()->create('boundary.mp4', 524288, 'video/mp4');
+
+    $response = $this->actingAs($this->trainer)
+        ->postJson("/api/v1/dogs/{$this->dog->id}/attachments", ['file' => $file]);
+
+    $response->assertCreated()
+        ->assertJson([
+            'data' => [
+                'fileType' => 'video',
+                'fileName' => 'boundary.mp4',
+            ],
+        ]);
+});
+
 it('weist den upload für einen customer zurück', function () {
     $file = UploadedFile::fake()->create('dog-photo.jpg', 500, 'image/jpeg');
 
@@ -141,6 +159,21 @@ it('lehnt ein dokument über dem größenlimit mit einer dokument-spezifischen m
 
 it('lehnt einen nicht erlaubten dateityp ab', function () {
     $file = UploadedFile::fake()->create('script.exe', 100, 'application/x-msdownload');
+
+    $this->actingAs($this->trainer)
+        ->postJson("/api/v1/dogs/{$this->dog->id}/attachments", ['file' => $file])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['file']);
+});
+
+it('lehnt eine datei ab, deren tatsächlicher mime-typ nicht zur vorgegebenen jpg-endung passt', function () {
+    // Simuliert eine umbenannte .exe: der Dateiname behauptet ".jpg",
+    // der tatsächlich gemeldete MIME-Typ ist aber der eines Windows-Executables.
+    // Laravels "mimes"-Regel validiert über die aus dem MIME-Typ abgeleitete
+    // Erweiterung (guessExtension()), nicht über die Dateinamens-Endung —
+    // ein Upload mit widersprüchlichem Mime/Name-Paar muss deshalb trotz
+    // ".jpg"-Namen abgelehnt werden.
+    $file = UploadedFile::fake()->create('photo.jpg', 100, 'application/x-msdownload');
 
     $this->actingAs($this->trainer)
         ->postJson("/api/v1/dogs/{$this->dog->id}/attachments", ['file' => $file])

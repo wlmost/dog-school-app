@@ -1042,6 +1042,29 @@ describe('Dog API - Overview', function () {
             ->assertJsonPath('dog.attachments.1.id', $older->id);
     });
 
+    it('sortiert drei medien-anhänge absteigend nach upload-zeitpunkt unabhängig von der anlage-reihenfolge', function () {
+        // Anlage-Reihenfolge (und damit auch die Auto-Increment-ID-Reihenfolge)
+        // entspricht bewusst NICHT der uploaded_at-Reihenfolge: zuerst der
+        // mittlere, dann der älteste, zuletzt der neueste Anhang. Würde die
+        // overview() versehentlich nach `id` statt nach `uploaded_at`
+        // sortieren, würde dieser Test die abweichende Reihenfolge aufdecken.
+        $admin = User::factory()->admin()->create();
+        $dog = Dog::factory()->create();
+
+        $middle = DogAttachment::factory()->for($dog)->create(['uploaded_at' => now()->subDays(5)]);
+        $oldest = DogAttachment::factory()->for($dog)->create(['uploaded_at' => now()->subDays(10)]);
+        $newest = DogAttachment::factory()->for($dog)->create(['uploaded_at' => now()->subDay()]);
+
+        $response = $this->actingAs($admin)
+            ->getJson("/api/v1/dogs/{$dog->id}/overview");
+
+        $response->assertStatus(200)
+            ->assertJsonCount(3, 'dog.attachments')
+            ->assertJsonPath('dog.attachments.0.id', $newest->id)
+            ->assertJsonPath('dog.attachments.1.id', $middle->id)
+            ->assertJsonPath('dog.attachments.2.id', $oldest->id);
+    });
+
     it('dedupliziert kurse über mehrere buchungen desselben kurses hinweg', function () {
         $admin = User::factory()->admin()->create();
         $customer = Customer::factory()->create();
