@@ -44,7 +44,7 @@ class DogAttachmentController extends Controller
         $this->authorize('create', DogAttachment::class);
 
         $file = $request->file('file');
-        $fileType = $this->getFileTypeFromMime($file->getMimeType());
+        $fileType = $request->categoryFromMimeType($file->getMimeType());
         $originalName = $file->getClientOriginalName();
         $extension = strtolower($file->getClientOriginalExtension());
 
@@ -99,22 +99,5 @@ class DogAttachmentController extends Controller
         $dogAttachment->delete();
 
         return response()->json(null, 204);
-    }
-
-    /**
-     * Get file type from MIME type, identical to
-     * TrainingAttachmentController::getFileTypeFromMime().
-     */
-    private function getFileTypeFromMime(string $mimeType): string
-    {
-        if (str_starts_with($mimeType, 'image/')) {
-            return 'image';
-        }
-
-        if (str_starts_with($mimeType, 'video/')) {
-            return 'video';
-        }
-
-        return 'document';
     }
 }

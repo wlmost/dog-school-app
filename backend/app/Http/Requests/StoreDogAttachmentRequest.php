@@ -91,10 +91,11 @@ class StoreDogAttachmentRequest extends FormRequest
     }
 
     /**
-     * Categorize a MIME type into image/video/document, identical to
-     * TrainingAttachmentController::getFileTypeFromMime().
+     * Categorize a MIME type into image/video/document. Public so that
+     * DogAttachmentController can reuse the same categorization instead of
+     * duplicating it (see reviewer finding in task-T02.review.md).
      */
-    private function categoryFromMimeType(string $mimeType): string
+    public function categoryFromMimeType(string $mimeType): string
     {
         if (str_starts_with($mimeType, 'image/')) {
             return 'image';
