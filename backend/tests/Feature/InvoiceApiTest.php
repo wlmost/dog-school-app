@@ -450,6 +450,29 @@ it('trainer cannot delete a non-draft invoice', function () {
     expect(Invoice::find($invoice->id))->not->toBeNull();
 });
 
+it('weist das löschen einer entwurfsrechnung durch einen kunden zurück', function () {
+    $invoice = Invoice::factory()->create(['customer_id' => $this->customer->id]);
+
+    $this->actingAs($this->customerUser)
+        ->deleteJson('/api/v1/invoices/'.$invoice->id)
+        ->assertForbidden();
+
+    expect(Invoice::find($invoice->id))->not->toBeNull();
+});
+
+it('weist das löschen einer nicht-entwurfs-rechnung durch einen kunden zurück', function () {
+    $invoice = Invoice::factory()->create([
+        'customer_id' => $this->customer->id,
+        'status' => 'sent',
+    ]);
+
+    $this->actingAs($this->customerUser)
+        ->deleteJson('/api/v1/invoices/'.$invoice->id)
+        ->assertForbidden();
+
+    expect(Invoice::find($invoice->id))->not->toBeNull();
+});
+
 test('trainer can finalize a draft invoice', function () {
     $invoice = Invoice::factory()->create(['status' => 'draft']);
 
