@@ -162,7 +162,7 @@ Stattdessen:
 Siehe `design.md` Entscheidung 5 für die genaue Umsetzung (Warnhinweis,
 keine Blockade, nur Information + Pflicht-Bestätigung).
 
-## What Changes (Stand 2026-12-30, finale User-Entscheidungen eingearbeitet)
+## What Changes
 
 - **Neues Audit-Log-Datenmodell** `InvoiceDeletionLog` (Migration, Model,
   Factory) mit Kernmetadaten-Spalten statt vollständigem Snapshot —
