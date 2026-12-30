@@ -6,9 +6,7 @@ Definiert den Lebenszyklus einer Rechnung von der Erstellung als Entwurf
 bis zum Ausgleich (Bezahlt) bzw. Mahnfall (Überfällig/Gemahnt), inklusive
 Rechnungsnummern-Vergabe, Unveränderlichkeit ab Freigabe, status-abhängiger
 UI-Aktionen und rollenbasierter Sichtbarkeit.
-
 ## Requirements
-
 ### Requirement: Rechnungsnummer wird erst bei Freigabe vergeben
 
 Eine neu erstellte Rechnung SHALL im Status `draft` ohne
@@ -38,7 +36,10 @@ und eindeutig vergeben werden.
 
 Eine Rechnung, die nicht mehr im Status `draft` ist, SHALL nicht mehr über
 die allgemeine Bearbeiten- oder Löschen-Funktion verändert werden können.
-Änderungen sind nur noch über dedizierte Statusübergänge möglich.
+Änderungen sind nur noch über dedizierte Statusübergänge möglich. Das
+Löschen einer Entwurfsrechnung (Status `draft`) SHALL sowohl Admins als
+auch Trainern erlaubt sein; Kunden SHALL dies in keinem Status erlaubt
+sein.
 
 #### Scenario: Bearbeiten einer offenen Rechnung wird verweigert
 - **GIVEN** eine Rechnung im Status `sent`
@@ -48,13 +49,12 @@ die allgemeine Bearbeiten- oder Löschen-Funktion verändert werden können.
 
 #### Scenario: Löschen einer offenen Rechnung wird verweigert
 - **GIVEN** eine Rechnung im Status `sent` oder `paid`
-- **WHEN** ein Admin versucht, die Rechnung zu löschen
+- **WHEN** ein Admin oder Trainer versucht, die Rechnung zu löschen
 - **THEN** die Anfrage wird mit HTTP 403 abgelehnt
 
 #### Scenario: Entwurf kann frei bearbeitet und gelöscht werden
 - **GIVEN** eine Rechnung im Status `draft`
-- **WHEN** ein Admin oder Trainer die Rechnung bearbeitet oder ein Admin
-  sie löscht
+- **WHEN** ein Admin oder Trainer die Rechnung bearbeitet oder löscht
 - **THEN** die Änderung bzw. Löschung wird ausgeführt
 
 ### Requirement: Kein automatischer E-Mail-Versand beim Erstellen einer Rechnung
@@ -234,3 +234,4 @@ Listenansicht als auch beim direkten Abruf einer einzelnen Rechnung.
 - **WHEN** die Rechnungsliste abgerufen wird
 - **THEN** Rechnungen aller Status, einschließlich `draft` und
   `cancelled`, werden angezeigt
+
