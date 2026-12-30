@@ -130,6 +130,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Rechnungen' }
       },
       {
+        path: 'invoices/cleanup',
+        name: 'InvoiceCleanup',
+        component: () => import('@/views/invoices/InvoiceCleanupView.vue'),
+        meta: { title: 'Rechnungs-Bereinigung', requiresAdmin: true }
+      },
+      {
         path: 'settings',
         name: 'Settings',
         component: () => import('@/views/SettingsView.vue'),
