@@ -45,13 +45,13 @@
      Kernmetadaten-Werte für alle Spalten (keine verschachtelte
      Snapshot-Struktur nötig, siehe `design.md`-Schema).
 - **Akzeptanzkriterien:**
-  - [ ] `php artisan migrate` (lokal, Postgres) und die CI-Matrix
+  - [x] `php artisan migrate` (lokal, Postgres) und die CI-Matrix
         (MySQL **und** Postgres) laufen die neue Migration ohne Fehler
         durch.
-  - [ ] `InvoiceDeletionLog::create([...])` persistiert und liest
+  - [x] `InvoiceDeletionLog::create([...])` persistiert und liest
         `linked_dunning_fee_invoice_ids` korrekt als Array (Cast
         funktioniert).
-  - [ ] `composer qa` (lint, stan, compat-check, pest) läuft fehlerfrei.
+  - [x] `composer qa` (lint, stan, compat-check, pest) läuft fehlerfrei.
 
 ## T02: Admin-Cleanup-Endpunkte (`index`, `destroy`) inkl. Kernmetadaten-Protokollierung
 - **Agent:** dev-php
@@ -126,20 +126,20 @@
      bestehen (Nachweis der `nullOnDelete()`-Semantik aus `design.md`
      Entscheidung 5).
 - **Akzeptanzkriterien:**
-  - [ ] `GET /api/v1/admin/invoices/cleanup-candidates` liefert für
+  - [x] `GET /api/v1/admin/invoices/cleanup-candidates` liefert für
         Admin alle nicht-draft-Rechnungen inkl. Warnhinweis-Feldern,
         für Trainer/Customer HTTP 403.
-  - [ ] `DELETE /api/v1/admin/invoices/{id}/cleanup` löscht für Admin
+  - [x] `DELETE /api/v1/admin/invoices/{id}/cleanup` löscht für Admin
         eine nicht-draft-Rechnung inkl. aller Items/Payments/Dunnings
         (DB-Cascade) und schreibt einen `InvoiceDeletionLog`-Eintrag
         mit Kernmetadaten, `reason` und `deleted_by_user_id` — alles in
         einer Transaktion.
-  - [ ] Fehlende/zu kurze `reason` wird mit HTTP 422 abgelehnt.
-  - [ ] `draft`-Rechnungen werden mit HTTP 422 abgelehnt (gehören zum
+  - [x] Fehlende/zu kurze `reason` wird mit HTTP 422 abgelehnt.
+  - [x] `draft`-Rechnungen werden mit HTTP 422 abgelehnt (gehören zum
         regulären Lösch-Pfad, nicht zu dieser Seite).
-  - [ ] Eine verknüpfte Stornorechnung/Mahngebühren-Rechnung bleibt nach
+  - [x] Eine verknüpfte Stornorechnung/Mahngebühren-Rechnung bleibt nach
         dem Löschen bestehen, nur mit genullter Rückverknüpfung.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T03: Frontend-API-Modul `invoiceCleanup.ts`
 - **Agent:** dev-typescript

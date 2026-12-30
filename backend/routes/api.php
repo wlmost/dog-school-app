@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\DogAttachmentController;
 use App\Http\Controllers\Api\DogController;
 use App\Http\Controllers\Api\DogDeletionRequestController;
 use App\Http\Controllers\Api\DogRegistrationRequestController;
+use App\Http\Controllers\Api\InvoiceCleanupController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PricingItemController;
@@ -250,5 +251,13 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
         Route::post('/admin/announcements', [AnnouncementController::class, 'store']);
         Route::put('/admin/announcements/{announcement}', [AnnouncementController::class, 'update']);
         Route::delete('/admin/announcements/{announcement}', [AnnouncementController::class, 'destroy']);
+    });
+
+    // Invoice Cleanup (Admin only) - permanent hard-delete of non-draft
+    // test invoices with mandatory, audited justification. Always
+    // active, no config flag (see design.md Entscheidung 4).
+    Route::middleware('can:admin')->group(function () {
+        Route::get('/admin/invoices/cleanup-candidates', [InvoiceCleanupController::class, 'index']);
+        Route::delete('/admin/invoices/{invoice}/cleanup', [InvoiceCleanupController::class, 'destroy']);
     });
 });
