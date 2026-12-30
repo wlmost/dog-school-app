@@ -161,8 +161,8 @@
      `frontend/src/api/*.test.ts`-Dateien), inkl. Fehlerfall 422
      (fehlende/zu kurze Begründung).
 - **Akzeptanzkriterien:**
-  - [ ] `npm run lint`, `npm run test` laufen fehlerfrei.
-  - [ ] `npm run build` läuft ohne Warnings durch.
+  - [x] `npm run lint`, `npm run test` laufen fehlerfrei.
+  - [x] `npm run build` läuft ohne Warnings durch.
 
 ## T04: Admin-Bereinigungsseite `InvoiceCleanupView.vue`
 - **Agent:** dev-typescript
@@ -207,13 +207,13 @@
      verweigert Absenden bei zu kurzer Begründung, erfolgreicher Löschvorgang
      entfernt die Zeile, Fehlerfall zeigt Meldung ohne Absturz.
 - **Akzeptanzkriterien:**
-  - [ ] Seite ist nur für Admins erreichbar (`requiresAdmin: true`,
+  - [x] Seite ist nur für Admins erreichbar (`requiresAdmin: true`,
         Router-Guard greift identisch zu `SettingsView`).
-  - [ ] Liste zeigt alle nicht-draft-Rechnungen mit den
+  - [x] Liste zeigt alle nicht-draft-Rechnungen mit den
         Warnhinweis-Feldern aus T02.
-  - [ ] Löschen ohne Begründung (bzw. < 10 Zeichen) wird clientseitig
+  - [x] Löschen ohne Begründung (bzw. < 10 Zeichen) wird clientseitig
         verhindert.
-  - [ ] Erfolgreiches Löschen entfernt die Zeile ohne vollständigen
+  - [x] Erfolgreiches Löschen entfernt die Zeile ohne vollständigen
         Seiten-Reload.
-  - [ ] `npm run lint`, `npm run test` laufen fehlerfrei.
-  - [ ] `npm run build` läuft ohne Warnings durch.
+  - [x] `npm run lint`, `npm run test` laufen fehlerfrei.
+  - [x] `npm run build` läuft ohne Warnings durch.
