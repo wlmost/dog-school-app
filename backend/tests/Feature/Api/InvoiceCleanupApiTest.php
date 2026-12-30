@@ -202,3 +202,72 @@ it('protokolliert die verknüpfte stornorechnung und entfernt nur deren rückver
         'original_invoice_id' => null,
     ]);
 });
+
+it('protokolliert stornorechnung und mahngebühren-dokument gemeinsam und lässt beide verwaist aber bestehen', function () {
+    $invoice = Invoice::factory()->create([
+        'customer_id' => $this->customer->id,
+        'status' => 'cancelled',
+    ]);
+    $cancellationInvoice = Invoice::factory()->create([
+        'customer_id' => $this->customer->id,
+        'status' => 'sent',
+        'document_type' => 'cancellation',
+        'original_invoice_id' => $invoice->id,
+    ]);
+    $dunningFeeInvoice = Invoice::factory()->create([
+        'customer_id' => $this->customer->id,
+        'status' => 'sent',
+        'document_type' => 'dunning_fee',
+        'original_invoice_id' => $invoice->id,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->deleteJson("/api/v1/admin/invoices/{$invoice->id}/cleanup", [
+            'reason' => 'Testrechnung inklusive storno und mahngebühr gemeinsam bereinigen.',
+        ])
+        ->assertNoContent();
+
+    $this->assertDatabaseMissing('invoices', ['id' => $invoice->id]);
+
+    $log = InvoiceDeletionLog::where('invoice_id', $invoice->id)->firstOrFail();
+    expect($log->linked_cancellation_invoice_id)->toBe($cancellationInvoice->id)
+        ->and($log->linked_dunning_fee_invoice_ids)->toBe([$dunningFeeInvoice->id]);
+
+    $this->assertDatabaseHas('invoices', [
+        'id' => $cancellationInvoice->id,
+        'original_invoice_id' => null,
+    ]);
+    $this->assertDatabaseHas('invoices', [
+        'id' => $dunningFeeInvoice->id,
+        'original_invoice_id' => null,
+    ]);
+});
+
+it('rollt sowohl den audit-log-eintrag als auch das löschen zurück, wenn zwischen protokollierung und löschung ein fehler auftritt', function () {
+    $invoice = Invoice::factory()->create([
+        'customer_id' => $this->customer->id,
+        'status' => 'sent',
+        'total_amount' => 150.00,
+    ]);
+
+    // Simuliert einen DB-Fehler genau zwischen Log-Erstellung und
+    // Rechnungs-Löschung (das `deleting`-Event feuert innerhalb von
+    // `$invoice->delete()`, also nachdem der `InvoiceDeletionLog`-Eintrag
+    // in der Transaktion bereits erzeugt wurde, siehe
+    // `InvoiceCleanupController::destroy()`).
+    Invoice::deleting(function (Invoice $deleting) use ($invoice) {
+        if ($deleting->is($invoice)) {
+            throw new RuntimeException('Simulierter DB-Fehler beim Löschen.');
+        }
+    });
+
+    $this->withoutExceptionHandling();
+
+    expect(fn () => $this->actingAs($this->admin)
+        ->deleteJson("/api/v1/admin/invoices/{$invoice->id}/cleanup", [
+            'reason' => 'Simulierter Fehlerpfad für den Atomaritäts-Test.',
+        ]))->toThrow(RuntimeException::class);
+
+    $this->assertDatabaseHas('invoices', ['id' => $invoice->id]);
+    $this->assertDatabaseMissing('invoice_deletion_logs', ['invoice_id' => $invoice->id]);
+});
