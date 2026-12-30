@@ -34,8 +34,8 @@ textuellen Begründung von mindestens 10 Zeichen möglich sein. Vor dem
 endgültigen Löschen der Rechnung SHALL ein unveränderlicher Protokolleintrag
 (`InvoiceDeletionLog`) erzeugt werden, der mindestens enthält: die
 ursprüngliche Rechnungs-ID und -Nummer, den Dokumenttyp, den Status, den
-Betrag, Kundenname und -E-Mail, das Ausstellungsdatum, aggregierte
-Zahlungs-/Mahnungs-Kennzahlen (Anzahl und Summe), den ausführenden
+Betrag, Kundenname und -E-Mail, das Ausstellungsdatum, die aggregierte
+Zahlungsanzahl und -summe sowie die Mahnungsanzahl, den ausführenden
 Admin, den Zeitpunkt und die Begründung. Einzeldaten zu Positionen,
 Zahlungen oder Mahnungen SHALL **nicht** im Protokolleintrag gespeichert
 werden — nach dem Löschen sind diese Detaildaten bewusst nicht mehr
