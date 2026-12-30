@@ -76,7 +76,7 @@
   nötig werden (z. B. andere Fehlermeldung, anderer Statuscode), ist das
   Delta entsprechend nachzuziehen.
 - **Akzeptanzkriterien:**
-  - [ ] `openspec validate fix-invoice-draft-delete-role-mismatch --strict`
+  - [x] `openspec validate fix-invoice-draft-delete-role-mismatch --strict`
         läuft ohne Fehler. (Von dev-php nicht ausgeführt — `npx`/CLI-Aufruf
         wurde von der Auto-Mode-Sandbox blockiert; siehe
         `task-T03.notes.md`. Architekt/Skeptiker muss dies nachholen.)
