@@ -80,8 +80,8 @@ class InvoicePolicy
      */
     public function delete(User $user, Invoice $invoice): bool
     {
-        // Only admins can delete draft invoices
-        return $user->isAdmin() && $invoice->status === 'draft';
+        // Admins and trainers can delete draft invoices
+        return $user->isAdminOrTrainer() && $invoice->status === 'draft';
     }
 
     /**
