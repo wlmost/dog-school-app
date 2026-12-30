@@ -430,12 +430,24 @@ test('cannot delete invoice with completed payments', function () {
         ->assertJsonPath('message', 'Rechnung kann nicht gelöscht werden, da bereits Zahlungen vorhanden sind.');
 });
 
-test('trainer cannot delete invoice', function () {
+it('trainer can delete a draft invoice', function () {
     $invoice = Invoice::factory()->create();
 
     $this->actingAs($this->trainer)
         ->deleteJson('/api/v1/invoices/'.$invoice->id)
+        ->assertNoContent();
+
+    expect(Invoice::find($invoice->id))->toBeNull();
+});
+
+it('trainer cannot delete a non-draft invoice', function () {
+    $invoice = Invoice::factory()->create(['status' => 'sent']);
+
+    $this->actingAs($this->trainer)
+        ->deleteJson('/api/v1/invoices/'.$invoice->id)
         ->assertForbidden();
+
+    expect(Invoice::find($invoice->id))->not->toBeNull();
 });
 
 test('trainer can finalize a draft invoice', function () {
