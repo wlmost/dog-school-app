@@ -106,14 +106,14 @@
      **nicht** werfen und schreibt stattdessen einen Log-Eintrag über
      `Log::shouldReceive('error')`.
 - **Akzeptanzkriterien:**
-  - [ ] `recordModelChange()` persistiert einen `ActivityLog`-Eintrag mit
+  - [x] `recordModelChange()` persistiert einen `ActivityLog`-Eintrag mit
         korrektem `subject_type`/`subject_id` und redigierten sensiblen
         Feldern.
-  - [ ] `recordSecurityEvent()` persistiert einen Eintrag ohne
+  - [x] `recordSecurityEvent()` persistiert einen Eintrag ohne
         `subject_type`/`subject_id`, mit korrektem `outcome`.
-  - [ ] Ein Schreibfehler im Recorder wirft keine Exception nach außen
+  - [x] Ein Schreibfehler im Recorder wirft keine Exception nach außen
         und löst stattdessen `Log::error()` aus.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T03: `ActivityLogObserver` + Registrierungs-Mechanismus
 - **Agent:** dev-php
