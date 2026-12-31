@@ -240,13 +240,13 @@
      unverändert 403 mit der bisherigen Fehlerstruktur (Regressionstest
      gegen bestehende 403-Erwartungen in anderen Feature-Tests).
 - **Akzeptanzkriterien:**
-  - [ ] Jede 403-Antwort durch `AuthorizationException` (Middleware- und
+  - [x] Jede 403-Antwort durch `AuthorizationException` (Middleware- und
         `$this->authorize()`-Pfad) erzeugt genau einen `ActivityLog`-Eintrag.
-  - [ ] Die HTTP-403-Antwort selbst ist byte-identisch zum bisherigen
+  - [x] Die HTTP-403-Antwort selbst ist byte-identisch zum bisherigen
         Verhalten (kein verändertes Error-Response-Format).
-  - [ ] Bestehende Tests, die 403 erwarten (`grep -rl "assertForbidden\|status(403)"
+  - [x] Bestehende Tests, die 403 erwarten (`grep -rl "assertForbidden\|status(403)"
         backend/tests/`), bleiben unverändert grün.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T06: Retention — `Prunable`-Trait + Scheduler-Eintrag
 - **Agent:** dev-php
