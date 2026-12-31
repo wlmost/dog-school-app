@@ -33,13 +33,13 @@ vi.mock('@/stores/theme', () => ({
   useThemeStore: vi.fn(),
 }))
 
-function mockAuth(): void {
+function mockAuth(role: 'admin' | 'trainer' | 'customer' = 'admin'): void {
   vi.mocked(useAuthStore).mockReturnValue({
     user: {
       id: 1,
       first_name: 'Ada',
       last_name: 'Lovelace',
-      role: 'admin',
+      role,
       full_name: 'Ada Lovelace',
     },
     logout: vi.fn(),
@@ -100,6 +100,46 @@ describe('DefaultLayout', () => {
 
       expect(darkBackground).toMatch(/url\(.*pet-01-1280x664\.jpg\)/)
       expect(lightBackground).toMatch(/url\(.*pet-01-1280x664\.jpg\)/)
+    })
+  })
+
+  // ------------------------------------------------------------------ //
+  // Regressionstest für den in task-T01 behobenen Bug: Die Sidebar      //
+  // hatte keinen Einstiegspunkt zur Admin-Bereinigungsseite.            //
+  // ------------------------------------------------------------------ //
+  describe('Navigationseintrag Rechnungs-Bereinigung', () => {
+    function findCleanupEntry(wrapper: ReturnType<typeof mountLayout>) {
+      const navigation = (wrapper.vm as any).navigation as Array<{ name: string; to: { name: string } }>
+      return navigation.find(item => item.name === 'Rechnungs-Bereinigung')
+    }
+
+    it('ist für die Rolle admin sichtbar und verlinkt auf InvoiceCleanup', () => {
+      mockTheme(false)
+      mockAuth('admin')
+
+      const wrapper = mountLayout()
+      const entry = findCleanupEntry(wrapper)
+
+      expect(entry).toBeDefined()
+      expect(entry?.to).toEqual({ name: 'InvoiceCleanup' })
+    })
+
+    it('ist für die Rolle trainer NICHT sichtbar', () => {
+      mockTheme(false)
+      mockAuth('trainer')
+
+      const wrapper = mountLayout()
+
+      expect(findCleanupEntry(wrapper)).toBeUndefined()
+    })
+
+    it('ist für die Rolle customer NICHT sichtbar', () => {
+      mockTheme(false)
+      mockAuth('customer')
+
+      const wrapper = mountLayout()
+
+      expect(findCleanupEntry(wrapper)).toBeUndefined()
     })
   })
 })

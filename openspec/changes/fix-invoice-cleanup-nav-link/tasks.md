@@ -23,19 +23,19 @@
   automatisch auch auf den neuen Eintrag. Details und Begründung der
   Icon-Wahl siehe `design.md`.
 - **Akzeptanzkriterien:**
-  - [ ] Ein eingeloggter Admin sieht in der Sidebar einen neuen Eintrag
+  - [x] Ein eingeloggter Admin sieht in der Sidebar einen neuen Eintrag
         "Rechnungs-Bereinigung", der zur Route `InvoiceCleanup`
         navigiert.
-  - [ ] Ein eingeloggter Trainer oder Kunde sieht diesen Eintrag NICHT
+  - [x] Ein eingeloggter Trainer oder Kunde sieht diesen Eintrag NICHT
         in der Sidebar.
-  - [ ] Der neue Eintrag steht direkt nach "Rechnungen" und vor
+  - [x] Der neue Eintrag steht direkt nach "Rechnungen" und vor
         "Einstellungen" in der Navigationsliste.
-  - [ ] `TrashIcon` ist korrekt importiert und wird für den neuen
+  - [x] `TrashIcon` ist korrekt importiert und wird für den neuen
         Eintrag gerendert (kein Platzhalter-/fehlendes Icon).
-  - [ ] Keine Änderung an `frontend/src/router/index.ts`,
+  - [x] Keine Änderung an `frontend/src/router/index.ts`,
         `frontend/src/views/invoices/InvoicesView.vue` oder
         Backend-Dateien.
-  - [ ] `npm run lint`, `npm run build` laufen ohne neue Fehler/Warnings
+  - [x] `npm run lint`, `npm run build` laufen ohne neue Fehler/Warnings
         durch.
 
 ## T02: Vitest-Test für den neuen Navigationseintrag ergänzen
@@ -53,16 +53,16 @@
   (z. B. `mockAuth(role: 'admin' | 'trainer' | 'customer' = 'admin')`),
   ohne bestehende Aufrufe ohne Argument zu brechen.
 - **Akzeptanzkriterien:**
-  - [ ] Neuer `describe`-Block (z. B. "Navigationseintrag
+  - [x] Neuer `describe`-Block (z. B. "Navigationseintrag
         Rechnungs-Bereinigung") mit mindestens drei Tests.
-  - [ ] Test: Für `role: 'admin'` enthält `navigation` einen Eintrag mit
+  - [x] Test: Für `role: 'admin'` enthält `navigation` einen Eintrag mit
         `name: 'Rechnungs-Bereinigung'` und `to: { name:
         'InvoiceCleanup' }`.
-  - [ ] Test: Für `role: 'trainer'` enthält `navigation` KEINEN Eintrag
+  - [x] Test: Für `role: 'trainer'` enthält `navigation` KEINEN Eintrag
         mit `name: 'Rechnungs-Bereinigung'`.
-  - [ ] Test: Für `role: 'customer'` enthält `navigation` KEINEN Eintrag
+  - [x] Test: Für `role: 'customer'` enthält `navigation` KEINEN Eintrag
         mit `name: 'Rechnungs-Bereinigung'`.
-  - [ ] Bestehende Tests (Zeile 70-104, Seitenhintergrund) bleiben
+  - [x] Bestehende Tests (Zeile 70-104, Seitenhintergrund) bleiben
         unverändert grün.
-  - [ ] `npm run test` läuft grün, `npm run lint` und `npm run build`
+  - [x] `npm run test` läuft grün, `npm run lint` und `npm run build`
         ohne neue Fehler/Warnings.
