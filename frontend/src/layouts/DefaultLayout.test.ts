@@ -46,6 +46,13 @@ function mockAuth(role: 'admin' | 'trainer' | 'customer' = 'admin'): void {
   } as any)
 }
 
+function mockAuthWithoutUser(): void {
+  vi.mocked(useAuthStore).mockReturnValue({
+    user: null,
+    logout: vi.fn(),
+  } as any)
+}
+
 function mockTheme(isDark: boolean): void {
   vi.mocked(useThemeStore).mockReturnValue({
     isDark,
@@ -140,6 +147,40 @@ describe('DefaultLayout', () => {
       const wrapper = mountLayout()
 
       expect(findCleanupEntry(wrapper)).toBeUndefined()
+    })
+
+    it('steht direkt nach "Rechnungen" und vor "Einstellungen" in der Navigationsliste', () => {
+      mockTheme(false)
+      mockAuth('admin')
+
+      const wrapper = mountLayout()
+      const navigation = (wrapper.vm as any).navigation as Array<{ name: string }>
+      const names = navigation.map(item => item.name)
+
+      const invoicesIndex = names.indexOf('Rechnungen')
+      const cleanupIndex = names.indexOf('Rechnungs-Bereinigung')
+      const settingsIndex = names.indexOf('Einstellungen')
+
+      expect(invoicesIndex).toBeGreaterThanOrEqual(0)
+      expect(settingsIndex).toBeGreaterThanOrEqual(0)
+      expect(cleanupIndex).toBe(invoicesIndex + 1)
+      expect(settingsIndex).toBe(cleanupIndex + 1)
+    })
+
+    // Hinweis (Tester-Befund, siehe task-T01.test-report.md): Die bestehende
+    // Filterlogik `!user.value || item.roles.includes(user.value.role)`
+    // (DefaultLayout.vue) blendet OHNE eingeloggten User KEINEN Eintrag aus —
+    // auch admin-only Einträge erscheinen dann. Dieser Test dokumentiert das
+    // tatsächliche (nicht notwendigerweise gewünschte) Verhalten als
+    // Regression-Schutz; laut design.md ist die Sidebar-Sichtbarkeit ohnehin
+    // kein Sicherheitsmechanismus (das übernehmen Router-Guard + Backend-Policy).
+    it('ist auch ohne eingeloggten User in der Liste enthalten (Sidebar-Sichtbarkeit ist kein Security-Mechanismus)', () => {
+      mockTheme(false)
+      mockAuthWithoutUser()
+
+      const wrapper = mountLayout()
+
+      expect(findCleanupEntry(wrapper)).toBeDefined()
     })
   })
 })
