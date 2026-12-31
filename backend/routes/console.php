@@ -22,3 +22,9 @@ Artisan::command('inspire', function () {
 Schedule::command('queue:prune-failed --hours=720')
     ->dailyAt('03:00')
     ->timezone('Europe/Berlin');
+
+// Clean up old activity-log entries (older than activitylog.retention_days,
+// see App\Models\ActivityLog::prunable())
+Schedule::command('model:prune --model="App\\Models\\ActivityLog"')
+    ->dailyAt('03:15')
+    ->timezone('Europe/Berlin');
