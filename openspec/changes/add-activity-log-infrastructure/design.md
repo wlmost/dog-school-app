@@ -235,15 +235,49 @@ Ergänzt wird:
 use Illuminate\Auth\Access\AuthorizationException;
 // ...
 ->withExceptions(function (Exceptions $exceptions) {
+    $exceptions->stopIgnoring(AuthorizationException::class);
+
     $exceptions->report(function (AuthorizationException $e) {
         app(ActivityLogRecorder::class)->recordSecurityEvent(
             ActivityAction::AuthorizationDenied,
             ActivityOutcome::Failure,
             request(),
         );
-    });
+    })->stop();
 })
 ```
+
+> **Korrektur nach Implementierung (T05, empirisch verifiziert — siehe
+> `task-T05.notes.md`):** Die ursprüngliche Fassung dieser Entscheidung
+> druckte nur den reinen `$exceptions->report(...)`-Aufruf ohne
+> `stopIgnoring()`/`->stop()` ab. Das funktioniert in der Praxis
+> **nicht**: `Illuminate\Foundation\Exceptions\Handler::$internalDontReport`
+> enthält `AuthorizationException::class` standardmäßig
+> (`vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/Handler.php:143-145`).
+> `Handler::report()` prüft `shouldntReport($e)` **vor** dem Aufruf
+> jeglicher registrierter `reportable()`-Callbacks — für eine Klasse in
+> `$internalDontReport` kehrt `report()` sofort zurück, ohne die
+> `reportCallbacks`-Schleife je zu erreichen. Der reine `report()`-Hook
+> wäre also wirkungslos gewesen (beim Implementieren empirisch
+> bestätigt: Test schlug ohne `stopIgnoring()` nachweislich mit 0 statt
+> 1 `activity_logs`-Zeilen fehl). Zwei zusätzliche Aufrufe beheben das:
+> `stopIgnoring(AuthorizationException::class)` entfernt die Klasse aus
+> der internen "nicht melden"-Liste, sodass `report()` die
+> `reportCallbacks` tatsächlich erreicht; `->stop()` auf dem von
+> `report(...)` zurückgegebenen `ReportableHandler` verhindert, dass
+> nach unserem Callback **zusätzlich** der Standard-Logger
+> (`storage/logs/laravel.log`) für jeden regulären 403 anspringt — ohne
+> `->stop()` hätte `stopIgnoring()` sonst unerwünschtes Log-Rauschen für
+> jede alltägliche Autorisierungsablehnung erzeugt. Der Reviewer hat
+> diese Korrektur unabhängig gegen den Vendor-Code verifiziert
+> (`task-T01-T06.review.md`), der Tester hat zusätzlich eine Gegenprobe
+> durchgeführt (Entfernen von `->stop()` lässt einen dedizierten
+> "kein Log-Rauschen"-Test zuverlässig fehlschlagen). Die ursprüngliche,
+> hier ersetzte Codefassung war architektonisch richtig gedacht (ein
+> einziger `report()`-Hook für beide 403-Quellen), aber als Laravel-11-
+> Implementierungsdetail unvollständig — die Begründung unten
+> ("Warum `report()` und nicht `render()`...") bleibt unverändert
+> gültig, nur die konkrete API-Nutzung wurde korrigiert.
 
 **Warum `report()` und nicht `render()` oder eine neue Middleware:**
 - `report()` verändert **nicht** die HTTP-Antwort — Laravels
