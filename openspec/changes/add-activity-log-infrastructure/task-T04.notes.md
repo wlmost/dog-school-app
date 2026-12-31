@@ -12,8 +12,21 @@
   als `actor_label` verwendet.
 - `backend/app/Http/Controllers/Api/AuthController.php::logout()` —
   Einzeiler nach der Token-Löschung, vor dem `return response()->json(...)`:
-  `app(ActivityLogRecorder::class)->recordSecurityEvent(ActivityAction::Logout, ActivityOutcome::Success, $request, $request->user()->id, $request->user()->email);`.
+  `$recorder->recordSecurityEvent(ActivityAction::Logout, ActivityOutcome::Success, $request, $request->user()->id, $request->user()->email);`.
   Keine sonstige Änderung an der Methode, kein neues Event.
+
+  **Nachtrag (Review-Befund, Commit `555d9a1`):** Ursprünglich wurde
+  `ActivityLogRecorder` per Service-Locator (`app(ActivityLogRecorder::class)`)
+  aufgelöst. Der Reviewer merkte zu Recht an, dass `logout()` bereits
+  Methoden-Injection für `Request $request` nutzt und der restliche
+  Change (Observer, Listener) konsequent Konstruktor-/Methoden-Injection
+  verwendet — der Service-Locator war ein Stilbruch. Signatur geändert
+  zu `logout(Request $request, ActivityLogRecorder $recorder): JsonResponse`,
+  `app(ActivityLogRecorder::class)` durch `$recorder` ersetzt. Laravels
+  Controller-Methodenaufruf löst zusätzliche typisierte Parameter
+  unabhängig von Routen-Parametern über den Container auf — keine
+  Verhaltensänderung, nur Konsistenz mit dem restlichen Code. `composer qa`
+  (vollständiger Lauf, 1061 Tests) erneut grün nach der Korrektur.
 - `backend/tests/Feature/Api/AuthActivityLogTest.php` — deckt
   erfolgreichen Login, fehlgeschlagenen Login (bekannte E-Mail,
   falsches Passwort), fehlgeschlagenen Login mit unbekannter E-Mail,
