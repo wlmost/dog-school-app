@@ -48,12 +48,12 @@
      referenzierten `User` setzt `user_id` auf `null` statt die
      `ActivityLog`-Zeile zu löschen (`nullOnDelete()`-Nachweis).
 - **Akzeptanzkriterien:**
-  - [ ] `php artisan migrate` (lokal) und die CI-Matrix (MySQL **und**
+  - [x] `php artisan migrate` (lokal) und die CI-Matrix (MySQL **und**
         Postgres) laufen die neue Migration ohne Fehler durch.
-  - [ ] `ActivityLog::factory()->create()` persistiert und liest
+  - [x] `ActivityLog::factory()->create()` persistiert und liest
         `changes` korrekt als Array; `action`/`outcome` liefern die
         erwarteten Enum-Instanzen zurück.
-  - [ ] `composer qa` (lint, stan, compat-check, pest) läuft fehlerfrei.
+  - [x] `composer qa` (lint, stan, compat-check, pest) läuft fehlerfrei.
 
 ## T02: `ActivityLogRecorder`-Service inkl. Redaktion
 - **Agent:** dev-php
