@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\ActivityAction;
 use App\Models\ActivityLog;
 use App\Models\Course;
+use App\Models\Dog;
 use App\Models\Setting;
 use App\Observers\ActivityLogObserver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -69,6 +70,38 @@ it('erzeugt einen activity-log-eintrag mit action deleted wenn ein beobachtetes 
         'subject_type' => $setting->getMorphClass(),
         'subject_id' => $settingId,
         'action' => ActivityAction::Deleted->value,
+    ]);
+});
+
+it('erzeugt einen activity-log-eintrag mit action restored wenn ein beobachtetes soft-delete-model wiederhergestellt wird', function () {
+    // `Dog` ist eines von nur zwei Models mit `SoftDeletes` (siehe
+    // design.md Kontext) und damit nötig, um `restored()` überhaupt
+    // zu erreichen — `Setting` feuert dieses Event nie. Registrierung
+    // auch hier nur testweise, nicht über die Produktionskonfiguration.
+    Dog::observe(ActivityLogObserver::class);
+
+    $dog = Dog::factory()->create();
+    $dog->delete();
+    $dog->restore();
+
+    $this->assertDatabaseHas('activity_logs', [
+        'subject_type' => $dog->getMorphClass(),
+        'subject_id' => $dog->id,
+        'action' => ActivityAction::Restored->value,
+    ]);
+});
+
+it('erzeugt einen activity-log-eintrag mit action force_deleted wenn ein beobachtetes model endgültig gelöscht wird', function () {
+    Dog::observe(ActivityLogObserver::class);
+
+    $dog = Dog::factory()->create();
+    $dogId = $dog->id;
+    $dog->forceDelete();
+
+    $this->assertDatabaseHas('activity_logs', [
+        'subject_type' => $dog->getMorphClass(),
+        'subject_id' => $dogId,
+        'action' => ActivityAction::ForceDeleted->value,
     ]);
 });
 

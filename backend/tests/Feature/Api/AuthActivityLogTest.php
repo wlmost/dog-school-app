@@ -50,6 +50,31 @@ it('erzeugt genau einen activity-log-eintrag mit outcome failure bei falschem pa
     ]);
 });
 
+it('speichert weder das eingegebene klartext-passwort noch den passwort-hash im activity-log-eintrag bei falschem passwort', function () {
+    $correctPasswordHash = Hash::make('Password123!');
+    $user = User::factory()->create([
+        'email' => 'test@example.com',
+        'password' => $correctPasswordHash,
+    ]);
+    $attemptedPassword = 'FalschesPasswort1!';
+
+    $this->postJson('/api/v1/auth/login', [
+        'email' => 'test@example.com',
+        'password' => $attemptedPassword,
+    ])->assertStatus(422);
+
+    $row = DB::table('activity_logs')->first();
+
+    expect($row)->not->toBeNull();
+
+    $serializedRow = (string) json_encode($row);
+
+    expect($serializedRow)->not->toContain($attemptedPassword);
+    expect($serializedRow)->not->toContain('Password123!');
+    expect($serializedRow)->not->toContain($correctPasswordHash);
+    expect($serializedRow)->not->toContain($user->password);
+});
+
 it('erzeugt einen activity-log-eintrag mit actor_label der versuchten e-mail bei unbekannter e-mail', function () {
     $this->postJson('/api/v1/auth/login', [
         'email' => 'unbekannt@example.com',
