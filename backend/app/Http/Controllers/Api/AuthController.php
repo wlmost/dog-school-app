@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ActivityAction;
+use App\Enums\ActivityOutcome;
 use App\Events\UserRegistered;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Models\User;
+use App\Services\ActivityLogRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -80,6 +83,13 @@ class AuthController extends Controller
         } else {
             $request->user()->tokens()->delete();
         }
+
+        // Logout is a deliberate exception to "no controller changes"
+        // (see design.md Decision D2): this method revokes Sanctum
+        // tokens directly instead of calling Auth::logout(), so no
+        // Illuminate\Auth\Events\Logout event fires that a listener
+        // could hook into.
+        app(ActivityLogRecorder::class)->recordSecurityEvent(ActivityAction::Logout, ActivityOutcome::Success, $request, $request->user()->id, $request->user()->email);
 
         return response()->json([
             'message' => 'Erfolgreich abgemeldet.',

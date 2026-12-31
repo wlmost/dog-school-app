@@ -204,14 +204,14 @@
      Passwort (auch nicht gehasht) im `changes`-Feld oder sonst wo in
      der `activity_logs`-Zeile finden.
 - **Akzeptanzkriterien:**
-  - [ ] Erfolgreicher/fehlgeschlagener Login sowie Logout erzeugen je
+  - [x] Erfolgreicher/fehlgeschlagener Login sowie Logout erzeugen je
         genau einen `ActivityLog`-Eintrag mit korrektem `outcome`.
-  - [ ] Kein Passwort (Klartext oder Hash) landet in `activity_logs`.
-  - [ ] Bestehende Login-/Logout-Tests
+  - [x] Kein Passwort (Klartext oder Hash) landet in `activity_logs`.
+  - [x] Bestehende Login-/Logout-Tests
         (`backend/tests/Feature/AuthenticationTest.php`,
         `backend/tests/Feature/AuthorizationTest.php`) bleiben
         unverändert grün.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T05: Zentraler 403-Hook für `AuthorizationException`
 - **Agent:** dev-php
