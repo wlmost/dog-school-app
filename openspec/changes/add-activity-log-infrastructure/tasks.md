@@ -270,11 +270,11 @@
      wird gemäß der `<=`-Bedingung aus `prunable()` entfernt — Test
      deckt diesen Grenzfall explizit ab.
 - **Akzeptanzkriterien:**
-  - [ ] `model:prune --model="App\Models\ActivityLog"` entfernt nur
+  - [x] `model:prune --model="App\Models\ActivityLog"` entfernt nur
         Einträge älter als `config('activitylog.retention_days')`.
-  - [ ] Der neue Scheduler-Eintrag ist `schedule:run`-kompatibel (kein
+  - [x] Der neue Scheduler-Eintrag ist `schedule:run`-kompatibel (kein
         Daemon, keine `exec`/`shell_exec`-Annahme, CLAUDE.md Abschnitt
         4.3) — Nachweis: `php artisan schedule:list` zeigt den neuen
         Eintrag.
-  - [ ] Der bestehende `queue:prune-failed`-Eintrag bleibt unverändert.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] Der bestehende `queue:prune-failed`-Eintrag bleibt unverändert.
+  - [x] `composer qa` läuft fehlerfrei.
