@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Observers\ActivityLogObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -62,6 +63,15 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('customer', function ($user) {
             return $user->isCustomer() || $user->isTrainer() || $user->isAdmin();
         });
+
+        // Register ActivityLogObserver for every model listed in
+        // config('activitylog.observed_models') (see
+        // openspec/changes/add-activity-log-infrastructure/design.md
+        // Decision D1). The list is intentionally empty for now —
+        // instrumenting actual domain models is a later change.
+        foreach (config('activitylog.observed_models', []) as $modelClass) {
+            $modelClass::observe(ActivityLogObserver::class);
+        }
 
         // Event listeners are intentionally NOT registered here via
         // Event::listen(): Laravel's automatic event discovery already

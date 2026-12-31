@@ -158,14 +158,14 @@
      ein nicht-beobachtetes Model (z. B. `Course`, ohne temporäre
      Observer-Registrierung) erzeugt **keinen** Eintrag beim Anlegen.
 - **Akzeptanzkriterien:**
-  - [ ] Ein Model, das (testweise) über `ActivityLogObserver`
+  - [x] Ein Model, das (testweise) über `ActivityLogObserver`
         beobachtet wird, erzeugt bei `create`/`update`/`delete` je einen
         korrekten `ActivityLog`-Eintrag.
-  - [ ] Ein nicht beobachtetes Model erzeugt keinen Eintrag.
-  - [ ] `config('activitylog.observed_models')` ist nach diesem Task
+  - [x] Ein nicht beobachtetes Model erzeugt keinen Eintrag.
+  - [x] `config('activitylog.observed_models')` ist nach diesem Task
         weiterhin ein leeres Array (keine versehentliche
         Fachmodell-Instrumentierung in diesem Change).
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T04: Login/Fehlversuch-Listener + Logout-Protokollierung
 - **Agent:** dev-php
