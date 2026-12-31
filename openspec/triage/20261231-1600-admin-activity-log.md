@@ -1,0 +1,44 @@
+# Triage: Admin-Aktivitätsprotokoll (Audit-Log für alle Aktionen)
+
+**Pfad:** gross
+**Geschätzter Umfang:** potenziell unbegrenzt — mind. 23 API-Controller (`backend/app/Http/Controllers/Api/`) und ~25 Eloquent-Models (`backend/app/Models/`) kommen als Protokollierungsquellen infrage, plus Auth-Login/Logout (cross-cutting) und eine neue Admin-Seite im Frontend. Backend (PHP/Laravel) und Frontend (Vue/TS) betroffen.
+**Risiko:** hoch — neue Migration/Tabelle, Security-/Compliance-Zweck ("Angreifer erkennen"), Querschnitts-Eingriff in viele Schreibpfade, Performance- und Datenvolumen-Implikationen auf Shared Hosting, Auth-Events als neuer Hook-Punkt.
+**Klarheit:** mehrdeutig — Scope ist mit "usw." explizit offen gelassen, "auch rückwirkend" ist für Ereignisse vor Implementierung technisch nicht einlösbar, UI-Anforderungen (Filter, Suche, Pagination, Export) nicht spezifiziert, Retention-Strategie nicht spezifiziert.
+
+## Anforderung (Zusammenfassung)
+
+Der User (Admin) möchte eine neue Seite, auf der ein Aktivitätsprotokoll aller auf der Website ausgeführten Aktionen einsehbar ist — inklusive Login/Logout, Rechnung löschen, Kurs anlegen, Kursbuchung, Kunde anlegen, Hund anlegen "usw.". Zweck ist primär die nachträgliche Erkennbarkeit von missbräuchlichen/illegalen Aktionen (Angreifer-Erkennung), nicht nur allgemeines Debugging.
+
+## Recherche-Ergebnisse (Datei:Zeile, zur Vermeidung von Doppelarbeit/Fehleinschätzung)
+
+- **Kein generisches Activity-/Audit-Log vorhanden.** `grep -i "activitylog\|audit"` in `backend/composer.json`/`backend/composer.lock` liefert keinen Treffer — kein `spatie/laravel-activitylog` oder vergleichbares Paket installiert.
+- **Einziges existierendes Audit-Artefakt ist domänenspezifisch:** `backend/app/Models/InvoiceDeletionLog.php` (aus dem kürzlich gemergten Change `add-invoice-cleanup-audit-log`, PR #106) protokolliert ausschließlich das Hard-Delete finalisierter Rechnungen. Kein generischer Mechanismus, der sich einfach wiederverwenden lässt.
+- **Teilweises Event/Listener-Pattern existiert bereits**, ist aber nicht flächendeckend: `backend/app/Events/` enthält `BookingCreated.php`, `InvoiceWasSent.php`, `InvoiceDunningTriggered.php`, `UserRegistered.php`; `backend/app/Listeners/` enthält passende Mail-Listener (`SendBookingConfirmationEmail.php`, `SendInvoiceDunningEmail.php`, `SendInvoiceEmail.php`, `SendWelcomeEmail.php`). Diese Events decken nur einen Bruchteil der vom User genannten Aktionen ab (z. B. kein Event für "Kunde anlegen", "Hund anlegen", "Rechnung löschen" — Letzteres läuft aktuell direkt über `InvoiceDeletionLog`, nicht über ein Event).
+- **Login/Logout** liegen in `backend/app/Http/Controllers/Api/AuthController.php` (`login()` Zeile 33, `logout()` Zeile 75), implementiert über `Auth::attempt()` / `Auth::logout()` direkt im Controller — **keine** Verwendung der Laravel-Auth-Events (`Illuminate\Auth\Events\Login`/`Logout`) im Code gefunden (kein Treffer bei `grep -rn "Illuminate\\Auth\\Events"`). Das ist ein eigener Hook-Punkt, den der Architekt einplanen muss (entweder die Laravel-Auth-Events nutzen, die beim `Auth::attempt()`/`Auth::logout()`-Aufruf intern bereits gefeuert werden, oder explizit im Controller loggen).
+- **Kein bestehender Cron-/Scheduler-Mechanismus gefunden** für Retention/Aufräumen: `grep -rn "schedule("` in `backend/routes/console.php` und `backend/app/Console` liefert keinen Treffer. Eine Retention-/Pruning-Strategie für ein wachsendes Audit-Log müsste also komplett neu inkl. Cron-Konfiguration aufgebaut werden (vgl. CLAUDE.md Abschnitt 4.3: kein Daemon, nur `schedule:run` per Hoster-Cron).
+- **Scope-Breite:** 23 Controller unter `backend/app/Http/Controllers/Api/` (u. a. `BookingController`, `CourseController`, `CustomerController`, `DogController`, `InvoiceController`, `PaymentController`, `TrainerController`, `VaccinationController`, ...) und ~25 Models unter `backend/app/Models/` kämen potenziell als Protokollierungsquellen infrage. Der User nennt nur Beispiele ("usw.") — eine vollständige, geschlossene Liste "aller Aktivitäten" existiert nicht und muss vor der Architektur-Phase priorisiert/eingegrenzt werden.
+- **Präzedenzfall für mehrteilige Rollouts in diesem Projekt:** Der "Rechnungsworkflow"-Rollout wurde bewusst in mehrere separate openspec-Changes zerlegt (`openspec/changes/archive/2026-08-11-add-invoice-bank-details`, `2026-08-12-add-invoice-status-lifecycle`, `2026-08-13-add-invoice-payment-entry`, `2026-08-13-add-invoice-send-flow`, `2026-08-14-add-invoice-dunning-dashboard`), siehe auch Memory-Notiz "Rechnungsworkflow decisions" (vier Changes für einen Rollout). Dieses Muster ist für die vorliegende Anforderung direkt übertragbar.
+
+## Ungeprüfte Referenzen
+
+- Keine — alle oben genannten Datei-/Verzeichnisnamen wurden im Repo verifiziert. "Kursbuchung" aus der Anforderung entspricht vermutlich `BookingController.php` / `Booking.php` (keine exakte Namensübereinstimmung, aber naheliegende Zuordnung über Domäne Kurs/Buchung).
+
+## Rückfragen an den User (Klarheit = mehrdeutig)
+
+1. **"Auch rückwirkend"**: Ist damit gemeint, dass ab Inbetriebnahme des neuen Logs *lückenlos ab sofort* protokolliert werden soll (technisch möglich), oder wird erwartet, dass auch bereits vergangene Aktionen (vor Implementierung) im Protokoll auftauchen? Letzteres ist ohne vorhandene Datenquelle technisch nicht realisierbar — bitte vom User bestätigen lassen, dass "ab jetzt lückenlos" gemeint ist.
+2. **Scope-Priorisierung**: Welche Aktionen müssen in der ersten Ausbaustufe zwingend erfasst sein (die genannten: Login, Logout, Rechnung löschen, Kurs anlegen, Kursbuchung, Kunde anlegen, Hund anlegen) und welche sind "usw." — z. B. auch Ändern/Bearbeiten von Datensätzen (nicht nur Anlegen/Löschen), Zahlungen, Mahnungen, Einstellungsänderungen, Anamnese-Daten, Trainer-Zuordnungen? Soll der Architekt eine vollständige Liste priorisierter Domänen vorschlagen (iterativ in mehreren Changes), oder gibt der User selbst eine abschließende Liste vor?
+3. **Was genau soll pro Eintrag gespeichert werden?** (z. B. Zeitstempel, Benutzer, IP-Adresse, betroffener Datensatz/ID, Aktionstyp, Vorher-/Nachher-Werte?) — relevant für Datenschutz (IP-Adressen sind personenbezogen) und für die Angreifer-Erkennung (ohne IP-Adresse z. B. schwerer nachvollziehbar, woher ein Login-Versuch kam).
+4. **Aufbewahrungsdauer/Volumen**: Soll das Protokoll zeitlich unbegrenzt wachsen, oder ist eine Retention-Policy (z. B. automatisches Löschen/Archivieren nach X Monaten) gewünscht? Das betrifft Shared-Hosting-Speicherlimits und muss vor dem Architektur-Entwurf geklärt sein.
+5. **UI-Anforderungen** an die neue Admin-Seite: Reicht eine einfache paginierte Liste, oder werden Filter (nach Benutzer, Aktionstyp, Zeitraum), Volltextsuche oder Export (CSV/PDF) erwartet?
+6. **Fehlgeschlagene Aktionen**: Sollen auch fehlgeschlagene Login-Versuche (falsches Passwort) und abgelehnte/autorisierungsverweigerte Aktionen protokolliert werden? Das ist für die Angreifer-Erkennung vermutlich besonders relevant (Brute-Force-Muster), aber technisch/architektonisch ein eigener Punkt (nicht nur erfolgreiche Schreibaktionen).
+
+## Empfohlene nächste Aktion
+
+**Nicht direkt an `@architect` für einen einzelnen Change übergeben.** Aufgrund der Risiko- und Umfangseinschätzung (Pfad "gross") sollte `@architect` zunächst im Zerlegungs-Modus einen **Vorschlag für mehrere Teil-Changes** erarbeiten, analog zum Rechnungsworkflow-Rollout-Muster. Grober Zuschnitt-Vorschlag (vom Architekten zu verifizieren/verfeinern, nicht bindend):
+
+1. **`add-activity-log-infrastructure`** — generisches Audit-Log-Model + Migration (MySQL/Postgres-kompatibel, siehe CLAUDE.md 4.2) + zentraler Logging-Mechanismus (Event/Listener-Pattern bevorzugt, konsistent mit bestehenden Events) + Retention-Strategie/Cron-Command (`schedule:run`-kompatibel, kein Daemon).
+2. **`instrument-auth-activity-log`** — Login/Logout (erfolgreich und fehlgeschlagen) über `AuthController.php`, ggf. unter Nutzung der Laravel-Auth-Events.
+3. **`instrument-domain-activity-log`** (ggf. weiter aufgeteilt je Domäne) — Instrumentierung der vom User genannten Kern-Domänen (Rechnung löschen, Kurs anlegen, Kursbuchung, Kunde anlegen, Hund anlegen) sowie ggf. weiterer priorisierter Domänen aus Rückfrage 2.
+4. **`add-admin-activity-log-page`** — Backend-Endpoint (Filter/Pagination) + Frontend-Admin-Seite + Sidebar-Navigationseintrag (analog zum kürzlich behobenen Muster in `fix-invoice-cleanup-nav-link`).
+
+**Vor Schritt 3 (Architekt, Modus A) müssen die obigen Rückfragen 1–6 mit dem User geklärt sein**, insbesondere Frage 1 ("rückwirkend") und Frage 4 (Retention), da beide die Grundarchitektur von Change 1 direkt beeinflussen. Der Architekt sollte diese Klärung einholen, bevor `proposal.md`/`design.md` für den ersten Teil-Change erstellt wird.
