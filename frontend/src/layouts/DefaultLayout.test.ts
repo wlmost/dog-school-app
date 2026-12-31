@@ -33,15 +33,22 @@ vi.mock('@/stores/theme', () => ({
   useThemeStore: vi.fn(),
 }))
 
-function mockAuth(): void {
+function mockAuth(role: 'admin' | 'trainer' | 'customer' = 'admin'): void {
   vi.mocked(useAuthStore).mockReturnValue({
     user: {
       id: 1,
       first_name: 'Ada',
       last_name: 'Lovelace',
-      role: 'admin',
+      role,
       full_name: 'Ada Lovelace',
     },
+    logout: vi.fn(),
+  } as any)
+}
+
+function mockAuthWithoutUser(): void {
+  vi.mocked(useAuthStore).mockReturnValue({
+    user: null,
     logout: vi.fn(),
   } as any)
 }
@@ -100,6 +107,80 @@ describe('DefaultLayout', () => {
 
       expect(darkBackground).toMatch(/url\(.*pet-01-1280x664\.jpg\)/)
       expect(lightBackground).toMatch(/url\(.*pet-01-1280x664\.jpg\)/)
+    })
+  })
+
+  // ------------------------------------------------------------------ //
+  // Regressionstest für den in task-T01 behobenen Bug: Die Sidebar      //
+  // hatte keinen Einstiegspunkt zur Admin-Bereinigungsseite.            //
+  // ------------------------------------------------------------------ //
+  describe('Navigationseintrag Rechnungs-Bereinigung', () => {
+    function findCleanupEntry(wrapper: ReturnType<typeof mountLayout>) {
+      const navigation = (wrapper.vm as any).navigation as Array<{ name: string; to: { name: string } }>
+      return navigation.find(item => item.name === 'Rechnungs-Bereinigung')
+    }
+
+    it('ist für die Rolle admin sichtbar und verlinkt auf InvoiceCleanup', () => {
+      mockTheme(false)
+      mockAuth('admin')
+
+      const wrapper = mountLayout()
+      const entry = findCleanupEntry(wrapper)
+
+      expect(entry).toBeDefined()
+      expect(entry?.to).toEqual({ name: 'InvoiceCleanup' })
+    })
+
+    it('ist für die Rolle trainer NICHT sichtbar', () => {
+      mockTheme(false)
+      mockAuth('trainer')
+
+      const wrapper = mountLayout()
+
+      expect(findCleanupEntry(wrapper)).toBeUndefined()
+    })
+
+    it('ist für die Rolle customer NICHT sichtbar', () => {
+      mockTheme(false)
+      mockAuth('customer')
+
+      const wrapper = mountLayout()
+
+      expect(findCleanupEntry(wrapper)).toBeUndefined()
+    })
+
+    it('steht direkt nach "Rechnungen" und vor "Einstellungen" in der Navigationsliste', () => {
+      mockTheme(false)
+      mockAuth('admin')
+
+      const wrapper = mountLayout()
+      const navigation = (wrapper.vm as any).navigation as Array<{ name: string }>
+      const names = navigation.map(item => item.name)
+
+      const invoicesIndex = names.indexOf('Rechnungen')
+      const cleanupIndex = names.indexOf('Rechnungs-Bereinigung')
+      const settingsIndex = names.indexOf('Einstellungen')
+
+      expect(invoicesIndex).toBeGreaterThanOrEqual(0)
+      expect(settingsIndex).toBeGreaterThanOrEqual(0)
+      expect(cleanupIndex).toBe(invoicesIndex + 1)
+      expect(settingsIndex).toBe(cleanupIndex + 1)
+    })
+
+    // Hinweis (Tester-Befund, siehe task-T01.test-report.md): Die bestehende
+    // Filterlogik `!user.value || item.roles.includes(user.value.role)`
+    // (DefaultLayout.vue) blendet OHNE eingeloggten User KEINEN Eintrag aus —
+    // auch admin-only Einträge erscheinen dann. Dieser Test dokumentiert das
+    // tatsächliche (nicht notwendigerweise gewünschte) Verhalten als
+    // Regression-Schutz; laut design.md ist die Sidebar-Sichtbarkeit ohnehin
+    // kein Sicherheitsmechanismus (das übernehmen Router-Guard + Backend-Policy).
+    it('ist auch ohne eingeloggten User in der Liste enthalten (Sidebar-Sichtbarkeit ist kein Security-Mechanismus)', () => {
+      mockTheme(false)
+      mockAuthWithoutUser()
+
+      const wrapper = mountLayout()
+
+      expect(findCleanupEntry(wrapper)).toBeDefined()
     })
   })
 })

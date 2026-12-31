@@ -124,6 +124,7 @@ import {
   IdentificationIcon,
   Bars3Icon,
   XMarkIcon,
+  TrashIcon,
 } from '@heroicons/vue/24/outline'
 import { h } from 'vue'
 import backgroundImage from '@/assets/pet-01-1280x664.jpg'
@@ -230,6 +231,12 @@ const navigation = computed(() => {
       to: { name: 'Invoices' },
       icon: DocumentTextIcon,
       roles: ['admin', 'trainer', 'customer']
+    },
+    {
+      name: 'Rechnungs-Bereinigung',
+      to: { name: 'InvoiceCleanup' },
+      icon: TrashIcon,
+      roles: ['admin']
     },
     {
       name: 'Einstellungen',
