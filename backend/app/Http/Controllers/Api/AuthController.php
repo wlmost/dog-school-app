@@ -75,7 +75,7 @@ class AuthController extends Controller
     /**
      * Handle user logout.
      */
-    public function logout(Request $request): JsonResponse
+    public function logout(Request $request, ActivityLogRecorder $recorder): JsonResponse
     {
         // Revoke all tokens or current token if available
         if ($request->user()->currentAccessToken()) {
@@ -89,7 +89,7 @@ class AuthController extends Controller
         // tokens directly instead of calling Auth::logout(), so no
         // Illuminate\Auth\Events\Logout event fires that a listener
         // could hook into.
-        app(ActivityLogRecorder::class)->recordSecurityEvent(ActivityAction::Logout, ActivityOutcome::Success, $request, $request->user()->id, $request->user()->email);
+        $recorder->recordSecurityEvent(ActivityAction::Logout, ActivityOutcome::Success, $request, $request->user()->id, $request->user()->email);
 
         return response()->json([
             'message' => 'Erfolgreich abgemeldet.',
