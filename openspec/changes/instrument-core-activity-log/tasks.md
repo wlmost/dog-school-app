@@ -26,11 +26,11 @@
      tatsächlichen Stand (11 Models beobachtet, Rest folgt in
      `instrument-remaining-activity-log`) korrigiert werden.
 - **Akzeptanzkriterien:**
-  - [ ] `config('activitylog.observed_models')` enthält genau die 11
+  - [x] `config('activitylog.observed_models')` enthält genau die 11
         genannten Klassennamen, keine weiteren.
-  - [ ] `config('activitylog.redacted_attributes')` enthält
+  - [x] `config('activitylog.redacted_attributes')` enthält
         `password`, `remember_token`, `bank_iban`, `bank_bic`.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T02: Instrumentierungs-Tests für Customer, Dog, Course, CourseRun, Booking
 - **Agent:** dev-php

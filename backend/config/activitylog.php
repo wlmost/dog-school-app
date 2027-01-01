@@ -1,5 +1,17 @@
 <?php
 
+use App\Models\Booking;
+use App\Models\Course;
+use App\Models\CourseRun;
+use App\Models\Customer;
+use App\Models\Dog;
+use App\Models\Invoice;
+use App\Models\InvoiceDunning;
+use App\Models\InvoiceItem;
+use App\Models\Payment;
+use App\Models\User;
+use App\Models\Vaccination;
+
 return [
 
     /*
@@ -10,15 +22,25 @@ return [
     | Eloquent model class names observed by `App\Observers\ActivityLogObserver`
     | (registered in a loop in `AppServiceProvider::boot()`, see
     | `openspec/changes/add-activity-log-infrastructure/design.md`
-    | Decision D1). Intentionally empty in this change — instrumenting
-    | actual domain models (Customer, Dog, Course, Invoice, ...) is
-    | Change 2 (`instrument-domain-activity-log`), which only needs to
-    | add a class name here, no further code change.
+    | Decision D1). 11 of the 25 candidate domain models are observed as
+    | of `instrument-core-activity-log`; the remaining models follow in
+    | `instrument-remaining-activity-log` and only need to add a class
+    | name here, no further code change.
     |
     */
 
     'observed_models' => [
-        // Absichtlich leer in add-activity-log-infrastructure.
+        Booking::class,
+        Course::class,
+        CourseRun::class,
+        Customer::class,
+        Dog::class,
+        Invoice::class,
+        InvoiceDunning::class,
+        InvoiceItem::class,
+        Payment::class,
+        User::class,
+        Vaccination::class,
     ],
 
     /*
@@ -34,7 +56,7 @@ return [
     |
     */
 
-    'redacted_attributes' => ['password', 'remember_token'],
+    'redacted_attributes' => ['password', 'remember_token', 'bank_iban', 'bank_bic'],
 
     /*
     |--------------------------------------------------------------------------

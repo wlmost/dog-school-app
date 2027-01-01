@@ -4,21 +4,32 @@ declare(strict_types=1);
 
 use App\Enums\ActivityAction;
 use App\Models\ActivityLog;
+use App\Models\Announcement;
+use App\Models\Booking;
 use App\Models\Course;
+use App\Models\CourseRun;
+use App\Models\Customer;
 use App\Models\Dog;
+use App\Models\Invoice;
+use App\Models\InvoiceDunning;
+use App\Models\InvoiceItem;
+use App\Models\Payment;
 use App\Models\Setting;
+use App\Models\User;
+use App\Models\Vaccination;
 use App\Observers\ActivityLogObserver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 uses()->group('feature', 'activity-log');
 
-// `config('activitylog.observed_models')` bleibt in diesem Change
-// bewusst leer (siehe design.md Decision D1, tasks.md T03). Der
-// Observer wird hier NICHT über die Produktionskonfiguration,
-// sondern innerhalb der einzelnen Tests testweise auf `Setting`
-// registriert — ein schreibarmes, für diesen rein auf
-// Eloquent-Events gerichteten Test unkritisches Model.
+// Dieser Test registriert den Observer innerhalb der einzelnen Tests
+// testweise auf `Setting` — ein schreibarmes, für diesen rein auf
+// Eloquent-Events gerichteten Test unkritisches Model, das auch nach
+// `instrument-core-activity-log` weiterhin NICHT über
+// `config('activitylog.observed_models')` beobachtet wird (siehe
+// `instrument-remaining-activity-log/design.md`, Abschnitt "Bewusst
+// ausgeschlossen: `Setting`").
 beforeEach(function () {
     Setting::observe(ActivityLogObserver::class);
 });
@@ -106,11 +117,27 @@ it('erzeugt einen activity-log-eintrag mit action force_deleted wenn ein beobach
 });
 
 it('erzeugt keinen activity-log-eintrag wenn ein nicht beobachtetes model angelegt wird', function () {
-    Course::factory()->create();
+    // `Announcement` gehört zu den 14 verbleibenden Models aus
+    // `instrument-remaining-activity-log` und ist damit (Stand
+    // `instrument-core-activity-log`) weiterhin nicht in
+    // `config('activitylog.observed_models')` gelistet.
+    Announcement::factory()->create();
 
     $this->assertDatabaseCount('activity_logs', 0);
 });
 
-it('hält config aktivitylog observed_models weiterhin leer', function () {
-    expect(config('activitylog.observed_models'))->toBe([]);
+it('listet in observed_models genau die 11 models aus instrument-core-activity-log', function () {
+    expect(config('activitylog.observed_models'))->toBe([
+        Booking::class,
+        Course::class,
+        CourseRun::class,
+        Customer::class,
+        Dog::class,
+        Invoice::class,
+        InvoiceDunning::class,
+        InvoiceItem::class,
+        Payment::class,
+        User::class,
+        Vaccination::class,
+    ]);
 });
