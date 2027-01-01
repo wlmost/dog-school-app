@@ -2,12 +2,12 @@
 
 Bestandscode-Referenzen (verifiziert auf `main`, 2027-01-01):
 
-- `backend/app/Models/` enthält 27 Dateien. Nach Abzug von
-  `ActivityLog.php` (nicht sich selbst beobachten), `InvoiceDeletionLog.php`
-  (eigenes Audit-Log, siehe `rollout-plan.md`) und den 11 Models aus
-  `instrument-core-activity-log` verbleiben genau 14 Models, die dieser
-  Change abdeckt, **plus** `Setting.php`, das bewusst ausgeschlossen
-  bleibt (siehe unten) — macht 25 + 2 = 27. ✓ Rechnung geht auf.
+- `backend/app/Models/` enthält 28 Dateien (`ls backend/app/Models | wc -l`).
+  Nach Abzug von `ActivityLog.php` (nicht sich selbst beobachten),
+  `InvoiceDeletionLog.php` (eigenes Audit-Log, siehe `rollout-plan.md`)
+  und `Setting.php` (bewusst ausgeschlossen, siehe unten) — macht 25
+  beobachtete Models (11 aus `instrument-core-activity-log` + 14 aus
+  diesem Change) + 3 bewusst ausgeschlossene = 28. ✓ Rechnung geht auf.
 - **Keines der 14 Models nutzt `SoftDeletes`**
   (`grep -rl "use SoftDeletes" backend/app/Models/` liefert weiterhin
   nur `Dog.php`, `User.php`, beide bereits im Schwester-Change
@@ -52,6 +52,13 @@ Zugangsdaten, Tokens oder Zahlungsgeheimnisse im Sinne der bestehenden
   Datei-Metadaten (`file_type`, `file_path`, `file_name`,
   `uploaded_at`) — kein Dateiinhalt im `ActivityLog`, nur der Pfad.
   Unkritisch.
+
+  **Abweichung vom Rollout-Plan:** `rollout-plan.md` (Tier 3) nennt nur
+  `DogAttachment`, nicht `TrainingAttachment`. `TrainingAttachment`
+  wird hier zusätzlich aufgenommen, analog zur `InvoiceItem`-Abweichung
+  im Schwester-Change — sonst bliebe ein strukturell identisches
+  Attachment-Model unbeobachtet, ohne fachlichen Grund für die
+  Ungleichbehandlung.
 - **`DogRegistrationRequest`** (`backend/app/Models/DogRegistrationRequest.php:47-62`)
   und **`DogDeletionRequest`** (`backend/app/Models/DogDeletionRequest.php:36-43`):
   Workflow-/Review-Daten (`status`, `reviewed_by`, `reviewed_at`),
@@ -75,8 +82,13 @@ Zugangsdaten, Tokens oder Zahlungsgeheimnisse im Sinne der bestehenden
 `backend/app/Models/Setting.php` speichert Konfigurationswerte nach
 dem generischen Muster `key`/`value` (Zeilen 17-24). Verifiziert über
 `backend/database/seeders/SettingsSeeder.php:44`: der Schlüssel
-`smtp_password` existiert und speichert ein **echtes Geheimnis** (das
-SMTP-Passwort für den Mail-Versand) im generischen `value`-Feld.
+`smtp_password` existiert als eigener Eintrag (Seed-Wert aktuell ein
+leerer String, kein echtes Geheimnis im Seed selbst) — im Betrieb ist
+aber genau dieser Schlüssel dafür vorgesehen, das tatsächliche
+SMTP-Passwort im generischen `value`-Feld zu halten. Die folgende
+Argumentation hängt nicht am konkreten Seed-Wert, sondern an der
+**Struktur** (ein beliebiger `key` kann zur Laufzeit ein Geheimnis im
+`value`-Feld tragen).
 
 Der bestehende Redaktions-Mechanismus
 (`ActivityLogRecorder::redact()`) matcht ausschließlich über
