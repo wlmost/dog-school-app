@@ -60,12 +60,12 @@
      `Customer::factory()->create(['user_id' => $user->id])`), keine
      Magic Strings (`TESTING.md` Abschnitt 3.1).
 - **Akzeptanzkriterien:**
-  - [ ] Für jedes der 5 Models: `create`/`update`/`delete` erzeugen je
+  - [x] Für jedes der 5 Models: `create`/`update`/`delete` erzeugen je
         genau einen korrekten `ActivityLog`-Eintrag.
-  - [ ] `Dog`: `restore`/`forceDelete` zusätzlich abgedeckt.
-  - [ ] Kein Test nutzt Magic-String-Rollen; alle nutzen
+  - [x] `Dog`: `restore`/`forceDelete` zusätzlich abgedeckt.
+  - [x] Kein Test nutzt Magic-String-Rollen; alle nutzen
         Factory-States.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T03: Instrumentierungs-Tests für Invoice, InvoiceItem
 - **Agent:** dev-php
