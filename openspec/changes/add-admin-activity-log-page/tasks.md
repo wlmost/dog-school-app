@@ -66,18 +66,18 @@
   dokumentieren):** exakte JSON-Feldnamen/Typen aus Schritt 2 und 3
   oben, inkl. eines Beispiel-Response-Bodies für beide Endpunkte.
 - **Akzeptanzkriterien:**
-  - [ ] `GET /api/v1/admin/activity-logs` liefert für Admin 200 +
+  - [x] `GET /api/v1/admin/activity-logs` liefert für Admin 200 +
         paginierte, nach `createdAt` absteigend sortierte Liste; für
         Trainer/Kunde 403.
-  - [ ] Alle fünf Filter (`userId`, `action`, `outcome`, `subjectType`,
+  - [x] Alle fünf Filter (`userId`, `action`, `outcome`, `subjectType`,
         `dateFrom`/`dateTo`) schränken die Liste korrekt ein, einzeln
         und kombiniert.
-  - [ ] `GET /api/v1/admin/activity-logs/filter-options` liefert für
+  - [x] `GET /api/v1/admin/activity-logs/filter-options` liefert für
         Admin 200 mit ausschließlich tatsächlich vorkommenden Nutzern/
         Subjekt-Typen; für Trainer/Kunde 403.
-  - [ ] `changes` in der Antwort ist identisch zum bereits beim
+  - [x] `changes` in der Antwort ist identisch zum bereits beim
         Schreiben redaktierten DB-Wert.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T02: Frontend-API-Modul `activityLogs.ts`
 - **Agent:** dev-typescript
@@ -105,8 +105,8 @@
 - **Übergabepunkt an T03:** exportierte Typen/Funktionssignaturen aus
   Schritt 1-3.
 - **Akzeptanzkriterien:**
-  - [ ] `npm run lint`, `npm run test` laufen fehlerfrei.
-  - [ ] `npm run build` läuft ohne Warnings durch.
+  - [x] `npm run lint`, `npm run test` laufen fehlerfrei.
+  - [x] `npm run build` läuft ohne Warnings durch.
 
 ## T03: Admin-Seite `ActivityLogsView.vue`, Route und Sidebar-Navigation
 - **Agent:** dev-typescript
@@ -173,11 +173,11 @@
      erscheint nur für die Rolle `admin`, analog zu den bestehenden
      Tests für "Trainer"/"Einstellungen"/"Rechnungs-Bereinigung".
 - **Akzeptanzkriterien:**
-  - [ ] Seite ist nur für Admins erreichbar (`requiresAdmin: true`,
+  - [x] Seite ist nur für Admins erreichbar (`requiresAdmin: true`,
         Router-Guard greift identisch zu `InvoiceCleanup`).
-  - [ ] Alle fünf Filter funktionieren einzeln und kombiniert, lösen
+  - [x] Alle fünf Filter funktionieren einzeln und kombiniert, lösen
         einen neuen, korrekt parametrisierten API-Aufruf aus und
         setzen die Pagination zurück.
-  - [ ] Sidebar zeigt den neuen Eintrag ausschließlich für Admins.
-  - [ ] `npm run lint`, `npm run test` laufen fehlerfrei.
-  - [ ] `npm run build` läuft ohne Warnings durch.
+  - [x] Sidebar zeigt den neuen Eintrag ausschließlich für Admins.
+  - [x] `npm run lint`, `npm run test` laufen fehlerfrei.
+  - [x] `npm run build` läuft ohne Warnings durch.
