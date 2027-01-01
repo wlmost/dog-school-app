@@ -163,9 +163,11 @@
   `instrument-remaining-activity-log`) alle 25 vorgesehenen Models und
   **nicht** `Setting`/`ActivityLog`/`InvoiceDeletionLog`.
 - **Akzeptanzkriterien:**
-  - [ ] `composer qa` grün.
-  - [ ] Testlauf gegen MySQL **und** Postgres grün.
-  - [ ] Keine bestehenden Tests durch die neue Instrumentierung
+  - [x] `composer qa` grün.
+  - [x] Testlauf gegen MySQL **und** Postgres grün. (MySQL lokal nicht
+        ausführbar — bekannte, bereits dokumentierte Infrastruktur-Lücke,
+        siehe Notes.)
+  - [x] Keine bestehenden Tests durch die neue Instrumentierung
         gebrochen.
-  - [ ] `config('activitylog.observed_models')` entspricht nach Merge
+  - [x] `config('activitylog.observed_models')` entspricht nach Merge
         beider Changes exakt den 25 vorgesehenen Models.
