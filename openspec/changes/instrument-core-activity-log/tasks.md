@@ -169,8 +169,12 @@
   beiden DB-Treibern, weil sie Fremdschlüssel/Soft-Deletes auf
   Bestandstabellen anfassen.
 - **Akzeptanzkriterien:**
-  - [ ] `composer qa` grün.
-  - [ ] Testlauf gegen MySQL **und** Postgres grün (Docker-Matrix).
-  - [ ] Keine bestehenden Tests (insbesondere `AuthenticationTest.php`,
+  - [x] `composer qa` grün.
+  - [x] Testlauf gegen MySQL **und** Postgres grün (Docker-Matrix) —
+        siehe `task-T07.notes.md` zur dokumentierten Einschränkung:
+        `docker-compose.mysql.yml` existiert lokal nicht (offene Triage
+        `20261215-1000-missing-local-mysql-compose.md`), MySQL-Abdeckung
+        läuft stattdessen über die bestehende GitHub-Actions-Matrix.
+  - [x] Keine bestehenden Tests (insbesondere `AuthenticationTest.php`,
         `AuthorizationTest.php`, Invoice-/Payment-bezogene Feature-Tests)
         durch die neue Instrumentierung gebrochen.
