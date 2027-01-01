@@ -125,6 +125,7 @@ import {
   Bars3Icon,
   XMarkIcon,
   TrashIcon,
+  ShieldCheckIcon,
 } from '@heroicons/vue/24/outline'
 import { h } from 'vue'
 import backgroundImage from '@/assets/pet-01-1280x664.jpg'
@@ -236,6 +237,12 @@ const navigation = computed(() => {
       name: 'Rechnungs-Bereinigung',
       to: { name: 'InvoiceCleanup' },
       icon: TrashIcon,
+      roles: ['admin']
+    },
+    {
+      name: 'Aktivitätsprotokoll',
+      to: { name: 'ActivityLogs' },
+      icon: ShieldCheckIcon,
       roles: ['admin']
     },
     {

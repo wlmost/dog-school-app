@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AnamnesisResponseController;
 use App\Http\Controllers\AnamnesisTemplateController;
+use App\Http\Controllers\Api\ActivityLogController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
@@ -259,5 +260,12 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
     Route::middleware('can:admin')->group(function () {
         Route::get('/admin/invoices/cleanup-candidates', [InvoiceCleanupController::class, 'index']);
         Route::delete('/admin/invoices/{invoice}/cleanup', [InvoiceCleanupController::class, 'destroy']);
+    });
+
+    // Activity Log (Admin only) - read-only access to the audit trail
+    // recorded by ActivityLogRecorder/ActivityLogObserver.
+    Route::middleware('can:admin')->group(function () {
+        Route::get('/admin/activity-logs', [ActivityLogController::class, 'index']);
+        Route::get('/admin/activity-logs/filter-options', [ActivityLogController::class, 'filterOptions']);
     });
 });
