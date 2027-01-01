@@ -128,8 +128,8 @@
   zusätzlicher Redaktionstest nötig (siehe `design.md` — Antwortinhalte
   sind fachliche, keine Zugangsdaten).
 - **Akzeptanzkriterien:**
-  - [ ] Für alle 4 Models: `create`/`update`/`delete` abgedeckt.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] Für alle 4 Models: `create`/`update`/`delete` abgedeckt.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T08: Negativ-Test — `Setting` erzeugt weiterhin keinen Log-Eintrag
 - **Agent:** dev-php
