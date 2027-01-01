@@ -79,8 +79,8 @@
   dass diese fachlichen Notizen unredigiert im `changes`-Feld landen
   (bewusst, siehe `design.md` — kein Geheimnis).
 - **Akzeptanzkriterien:**
-  - [ ] Für beide Models: `create`/`update`/`delete` abgedeckt.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] Für beide Models: `create`/`update`/`delete` abgedeckt.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T05: Instrumentierungs-Tests — DogAttachment, TrainingAttachment
 - **Agent:** dev-php
