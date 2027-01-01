@@ -30,7 +30,7 @@ it('erzeugt genau einen activity-log-eintrag mit action created wenn ein payment
 });
 
 it('erzeugt genau einen activity-log-eintrag mit action updated und nur den geänderten spalten wenn ein payment geändert wird', function () {
-    $payment = Payment::factory()->create(['status' => 'pending', 'notes' => 'Ursprüngliche Notiz']);
+    $payment = Payment::factory()->pending()->create(['notes' => 'Ursprüngliche Notiz']);
 
     $payment->update(['status' => 'completed']);
 

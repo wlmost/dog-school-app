@@ -32,7 +32,7 @@ it('erzeugt genau einen activity-log-eintrag mit action created wenn ein course-
 it('erzeugt genau einen activity-log-eintrag mit action updated und nur den geänderten spalten wenn ein course-run geändert wird', function () {
     $courseRun = CourseRun::factory()->create(['status' => 'active']);
 
-    $courseRun->update(['status' => 'completed']);
+    $courseRun->update(['status' => CourseRun::factory()->completed()->make()->status]);
 
     $entries = ActivityLog::query()
         ->where('subject_type', CourseRun::class)

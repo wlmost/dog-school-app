@@ -32,7 +32,7 @@ it('erzeugt genau einen activity-log-eintrag mit action created wenn eine bookin
 it('erzeugt genau einen activity-log-eintrag mit action updated und nur den geänderten spalten wenn eine booking geändert wird', function () {
     $booking = Booking::factory()->create(['notes' => 'Ursprüngliche Notiz']);
 
-    $booking->update(['status' => 'confirmed']);
+    $booking->update(['status' => Booking::factory()->confirmed()->make()->status]);
 
     $entries = ActivityLog::query()
         ->where('subject_type', Booking::class)
