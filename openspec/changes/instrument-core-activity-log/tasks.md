@@ -104,11 +104,11 @@
   künftige versehentliche Über-Redaktion, die die Nützlichkeit des
   Protokolls für Zahlungs-Nachverfolgung zunichtemachen würde.
 - **Akzeptanzkriterien:**
-  - [ ] Für jedes der 3 Models: `create`/`update`/`delete` erzeugen je
+  - [x] Für jedes der 3 Models: `create`/`update`/`delete` erzeugen je
         genau einen korrekten Eintrag.
-  - [ ] `Payment`: `transaction_id` erscheint im `changes`-Feld im
+  - [x] `Payment`: `transaction_id` erscheint im `changes`-Feld im
         Klartext (nicht redigiert).
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T05: Instrumentierungs-Tests für User inkl. Rollenänderung + Redaktions-Nachweis
 - **Agent:** dev-php
