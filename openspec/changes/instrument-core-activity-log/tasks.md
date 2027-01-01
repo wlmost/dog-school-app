@@ -151,10 +151,10 @@
   erscheinen, während `bank_account_holder` (bewusst unredigiert,
   siehe `design.md`) im Klartext sichtbar bleibt.
 - **Akzeptanzkriterien:**
-  - [ ] `bank_iban`/`bank_bic` erscheinen redigiert.
-  - [ ] `bank_account_holder` erscheint unredigiert (Regressionsschutz
+  - [x] `bank_iban`/`bank_bic` erscheinen redigiert.
+  - [x] `bank_account_holder` erscheint unredigiert (Regressionsschutz
         gegen versehentliche Über-Redaktion).
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T07: Spec-Delta-Konsistenz + vollständiger QA-Lauf
 - **Agent:** dev-php

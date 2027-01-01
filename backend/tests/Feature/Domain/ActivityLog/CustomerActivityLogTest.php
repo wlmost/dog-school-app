@@ -68,3 +68,26 @@ it('erzeugt genau einen activity-log-eintrag mit action deleted wenn ein custome
 
     expect($entries)->toHaveCount(1);
 });
+
+it('redigiert bank_iban und bank_bic im changes-feld während bank_account_holder unredigiert bleibt', function () {
+    $customer = Customer::factory()->create(['bank_account_holder' => null, 'bank_iban' => null, 'bank_bic' => null]);
+
+    $customer->update([
+        'bank_account_holder' => 'Anna Muster',
+        'bank_iban' => 'DE89370400440532013000',
+        'bank_bic' => 'COBADEFFXXX',
+    ]);
+
+    $entries = ActivityLog::query()
+        ->where('subject_type', Customer::class)
+        ->where('subject_id', $customer->id)
+        ->where('action', ActivityAction::Updated->value)
+        ->get();
+
+    expect($entries)->toHaveCount(1);
+
+    $changes = $entries->first()->changes;
+    expect($changes)->toHaveKey('bank_iban', '[REDACTED]');
+    expect($changes)->toHaveKey('bank_bic', '[REDACTED]');
+    expect($changes)->toHaveKey('bank_account_holder', 'Anna Muster');
+});
