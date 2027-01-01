@@ -132,12 +132,12 @@
      `changes['password']` gleich `'[REDACTED]'` ist — **nicht** der
      gehashte Wert.
 - **Akzeptanzkriterien:**
-  - [ ] `create`/`update`/`delete`/`restore`/`forceDelete` erzeugen je
+  - [x] `create`/`update`/`delete`/`restore`/`forceDelete` erzeugen je
         genau einen korrekten Eintrag.
-  - [ ] Rollenänderung ist im `changes`-Feld unredigiert sichtbar.
-  - [ ] Passwort-Änderung ist im `changes`-Feld redigiert
+  - [x] Rollenänderung ist im `changes`-Feld unredigiert sichtbar.
+  - [x] Passwort-Änderung ist im `changes`-Feld redigiert
         (`'[REDACTED]'`).
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T06: Redaktions-Nachweis für Customer (`bank_iban`/`bank_bic`)
 - **Agent:** dev-php
