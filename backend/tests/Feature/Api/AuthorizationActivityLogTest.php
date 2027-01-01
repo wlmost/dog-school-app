@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Invoice;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 uses(RefreshDatabase::class);
@@ -21,14 +22,17 @@ it('erzeugt einen activity-log-eintrag wenn die can-admin-middleware eine anfrag
 
     $response->assertStatus(403);
 
-    $this->assertDatabaseCount('activity_logs', 1);
+    // Nur `authorization_denied`-Einträge zählen hier: `User::factory()`
+    // erzeugt seit `instrument-core-activity-log` zusätzlich einen
+    // `created`-Eintrag (User ist jetzt ein beobachtetes Model).
+    expect(DB::table('activity_logs')->where('action', ActivityAction::AuthorizationDenied->value)->count())->toBe(1);
     $this->assertDatabaseHas('activity_logs', [
         'action' => ActivityAction::AuthorizationDenied->value,
         'outcome' => ActivityOutcome::Failure->value,
         'user_id' => $trainer->id,
     ]);
 
-    $entry = ActivityLog::query()->latest('id')->first();
+    $entry = ActivityLog::query()->where('action', ActivityAction::AuthorizationDenied->value)->latest('id')->first();
     expect($entry->route)->toContain('admin/announcements');
 });
 
@@ -41,7 +45,11 @@ it('erzeugt einen activity-log-eintrag wenn ein explizites this-authorize eine a
 
     $response->assertStatus(403);
 
-    $this->assertDatabaseCount('activity_logs', 1);
+    // Nur `authorization_denied`-Einträge zählen hier: `User::factory()`
+    // und das transitiv über `Invoice::factory()` erzeugte `Customer`
+    // (inkl. dessen eigenem `User`) erzeugen seit
+    // `instrument-core-activity-log` zusätzliche `created`-Einträge.
+    expect(DB::table('activity_logs')->where('action', ActivityAction::AuthorizationDenied->value)->count())->toBe(1);
     $this->assertDatabaseHas('activity_logs', [
         'action' => ActivityAction::AuthorizationDenied->value,
         'outcome' => ActivityOutcome::Failure->value,

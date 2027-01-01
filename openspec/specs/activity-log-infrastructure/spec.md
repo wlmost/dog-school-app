@@ -22,12 +22,22 @@ Jedes Eloquent-Model, das über `config('activitylog.observed_models')` dem `App
   gelöscht wird
 - **THEN** wird kein `ActivityLog`-Eintrag für dieses Model erzeugt
 
-#### Scenario: `observed_models` ist in diesem Change leer
-- **GIVEN** der Change `add-activity-log-infrastructure` ist umgesetzt,
-  Change `instrument-domain-activity-log` noch nicht
+#### Scenario: `Customer`, `Dog`, `Course`, `CourseRun`, `Booking`, `Invoice`, `InvoiceItem`, `Payment`, `InvoiceDunning`, `User` und `Vaccination` sind ab diesem Change beobachtet
+- **GIVEN** der Change `instrument-core-activity-log` ist umgesetzt
 - **WHEN** `config('activitylog.observed_models')` ausgelesen wird
-- **THEN** ist die Liste leer — kein Fachmodell wird durch diesen
-  Change automatisch beobachtet
+- **THEN** enthält die Liste genau die Klassennamen dieser 11 Models
+- **AND** jedes dieser Models erzeugt bei `created`/`updated`/`deleted`
+  einen `ActivityLog`-Eintrag
+
+#### Scenario: Restliche Fachmodelle sind weiterhin nicht beobachtet
+- **GIVEN** der Change `instrument-core-activity-log` ist umgesetzt,
+  `instrument-remaining-activity-log` noch nicht
+- **WHEN** `config('activitylog.observed_models')` ausgelesen wird
+- **THEN** sind die in `instrument-remaining-activity-log` priorisierten
+  Models (u. a. `Announcement`, `PricingItem`, `CreditPackage`,
+  `CustomerCredit`, `TrainingSession`, `TrainingLog`, `DogAttachment`,
+  `TrainingAttachment`, `DogRegistrationRequest`, `DogDeletionRequest`,
+  die vier Anamnesis-Models) noch **nicht** in der Liste enthalten
 
 ### Requirement: Login, Logout und fehlgeschlagene Login-Versuche werden protokolliert
 
@@ -93,6 +103,21 @@ Bevor ein `ActivityLog`-Eintrag mit einem `changes`-Inhalt gespeichert wird, SHA
 - **THEN** enthält der gespeicherte `changes`-Wert für den Schlüssel
   `password` den Platzhalter `'[REDACTED]'`, nicht den tatsächlichen
   Passwort-Hash
+
+#### Scenario: SEPA-Bankdaten eines Kunden werden redigiert
+- **GIVEN** ein `Customer`-Datensatz mit `bank_iban`/`bank_bic`
+- **WHEN** diese Felder geändert werden und ein `ActivityLog`-Eintrag
+  dafür geschrieben wird
+- **THEN** enthält der gespeicherte `changes`-Wert für `bank_iban` und
+  `bank_bic` jeweils `'[REDACTED]'`
+- **AND** `bank_account_holder` bleibt im selben Eintrag unredigiert
+  sichtbar
+
+#### Scenario: Rollenänderung eines Nutzers bleibt unredigiert sichtbar
+- **GIVEN** ein `User`-Datensatz, dessen `role`-Spalte geändert wird
+- **WHEN** der zugehörige `ActivityLog`-Eintrag geschrieben wird
+- **THEN** enthält der gespeicherte `changes`-Wert für `role` den
+  tatsächlichen neuen Rollenwert, nicht `'[REDACTED]'`
 
 ### Requirement: Protokoll-Einträge werden nach Ablauf der Aufbewahrungsfrist entfernt
 

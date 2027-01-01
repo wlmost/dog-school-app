@@ -23,7 +23,11 @@ it('erzeugt genau einen activity-log-eintrag mit outcome success bei erfolgreich
         'password' => 'Password123!',
     ])->assertStatus(200);
 
-    $this->assertDatabaseCount('activity_logs', 1);
+    // Nur der `login`-Eintrag zählt hier: Das `User::factory()->create()`
+    // oben erzeugt seit `instrument-core-activity-log` zusätzlich einen
+    // `created`-Eintrag (User ist jetzt ein beobachtetes Model) - das ist
+    // gewollte Instrumentierung, kein Bestandteil dieses Testfalls.
+    expect(DB::table('activity_logs')->where('action', ActivityAction::Login->value)->count())->toBe(1);
     $this->assertDatabaseHas('activity_logs', [
         'action' => ActivityAction::Login->value,
         'outcome' => ActivityOutcome::Success->value,
@@ -42,7 +46,10 @@ it('erzeugt genau einen activity-log-eintrag mit outcome failure bei falschem pa
         'password' => 'FalschesPasswort1!',
     ])->assertStatus(422);
 
-    $this->assertDatabaseCount('activity_logs', 1);
+    // Siehe Kommentar im vorherigen Testfall: `User::factory()->create()`
+    // erzeugt seit `instrument-core-activity-log` zusätzlich einen
+    // `created`-Eintrag.
+    expect(DB::table('activity_logs')->where('action', ActivityAction::Login->value)->count())->toBe(1);
     $this->assertDatabaseHas('activity_logs', [
         'action' => ActivityAction::Login->value,
         'outcome' => ActivityOutcome::Failure->value,
@@ -97,7 +104,10 @@ it('erzeugt genau einen activity-log-eintrag mit action logout bei erfolgreicher
         ->postJson('/api/v1/auth/logout')
         ->assertStatus(200);
 
-    $this->assertDatabaseCount('activity_logs', 1);
+    // Siehe Kommentar im ersten Testfall dieser Datei: `User::factory()`
+    // erzeugt seit `instrument-core-activity-log` zusätzlich einen
+    // `created`-Eintrag.
+    expect(DB::table('activity_logs')->where('action', ActivityAction::Logout->value)->count())->toBe(1);
     $this->assertDatabaseHas('activity_logs', [
         'action' => ActivityAction::Logout->value,
         'outcome' => ActivityOutcome::Success->value,
@@ -118,7 +128,12 @@ it('speichert kein passwort im activity-log bei login und logout', function () {
 
     $this->actingAs($user, 'sanctum')->postJson('/api/v1/auth/logout');
 
-    $rows = DB::table('activity_logs')->get();
+    // Nur `login`/`logout`-Einträge zählen hier: `User::factory()->create()`
+    // erzeugt seit `instrument-core-activity-log` zusätzlich einen
+    // `created`-Eintrag (eigener Testfall in `UserActivityLogTest.php`).
+    $rows = DB::table('activity_logs')
+        ->whereIn('action', [ActivityAction::Login->value, ActivityAction::Logout->value])
+        ->get();
 
     expect($rows)->toHaveCount(2);
 
