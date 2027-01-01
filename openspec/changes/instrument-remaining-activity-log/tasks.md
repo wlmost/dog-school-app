@@ -44,10 +44,10 @@
   Eintrag für `App\Models\Setting` (siehe `design.md`, "Bewusst
   ausgeschlossen"). `redacted_attributes` bleibt unverändert.
 - **Akzeptanzkriterien:**
-  - [ ] `config('activitylog.observed_models')` enthält nach diesem
+  - [x] `config('activitylog.observed_models')` enthält nach diesem
         Change genau 25 Einträge (11 aus `instrument-core-activity-log`
         + 14 aus diesem Change) — `Setting` ist **nicht** enthalten.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T03: Instrumentierungs-Tests — Announcement, PricingItem, CreditPackage, CustomerCredit
 - **Agent:** dev-php
