@@ -83,11 +83,11 @@
   entsteht (Nachweis für `design.md` Entscheidung D2 — kein blinder
   Fleck bei reinen Positions-Änderungen).
 - **Akzeptanzkriterien:**
-  - [ ] `Invoice`: `create`/`update`/`delete` erzeugen je genau einen
+  - [x] `Invoice`: `create`/`update`/`delete` erzeugen je genau einen
         Eintrag.
-  - [ ] `InvoiceItem`: `create`/`update`/`delete` erzeugen je genau
+  - [x] `InvoiceItem`: `create`/`update`/`delete` erzeugen je genau
         einen eigenen Eintrag, unabhängig vom `Invoice`-Header.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T04: Instrumentierungs-Tests für Payment, InvoiceDunning, Vaccination
 - **Agent:** dev-php
