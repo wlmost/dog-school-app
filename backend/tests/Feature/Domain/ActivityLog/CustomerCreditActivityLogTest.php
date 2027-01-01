@@ -47,6 +47,29 @@ it('erzeugt genau einen activity-log-eintrag mit action updated und nur den geä
     expect($changes)->not->toHaveKey('status');
 });
 
+it('erfasst im changes-feld alle gleichzeitig geänderten spalten wenn remaining_credits und status in einem update-aufruf geändert werden', function () {
+    $customerCredit = CustomerCredit::factory()->active()->create([
+        'total_credits' => 10,
+        'remaining_credits' => 1,
+        'status' => 'active',
+    ]);
+
+    $customerCredit->update(['remaining_credits' => 0, 'status' => 'used']);
+
+    $entries = ActivityLog::query()
+        ->where('subject_type', CustomerCredit::class)
+        ->where('subject_id', $customerCredit->id)
+        ->where('action', ActivityAction::Updated->value)
+        ->get();
+
+    expect($entries)->toHaveCount(1);
+
+    $changes = $entries->first()->changes;
+    expect($changes)->toHaveKey('remaining_credits', 0);
+    expect($changes)->toHaveKey('status', 'used');
+    expect($changes)->not->toHaveKey('total_credits');
+});
+
 it('erzeugt genau einen activity-log-eintrag mit action deleted wenn ein customer-credit gelöscht wird', function () {
     $customerCredit = CustomerCredit::factory()->active()->create();
     $customerCreditId = $customerCredit->id;

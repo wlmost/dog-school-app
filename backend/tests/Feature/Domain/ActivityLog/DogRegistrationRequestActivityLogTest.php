@@ -6,6 +6,7 @@ use App\Enums\ActivityAction;
 use App\Enums\ActivityOutcome;
 use App\Models\ActivityLog;
 use App\Models\DogRegistrationRequest;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -82,4 +83,30 @@ it('protokolliert eine statusänderung von pending zu approved unredigiert im ch
 
     expect($entries)->toHaveCount(1);
     expect($entries->first()->changes)->toHaveKey('status', 'approved');
+});
+
+it('erfasst im changes-feld alle gleichzeitig geänderten spalten wenn status, reviewed_by und reviewed_at in einem update-aufruf geändert werden', function () {
+    $admin = User::factory()->admin()->create();
+    $request = DogRegistrationRequest::factory()->create(['status' => 'pending', 'reviewed_by' => null, 'reviewed_at' => null]);
+    $reviewedAt = now();
+
+    $request->update([
+        'status' => 'approved',
+        'reviewed_by' => $admin->id,
+        'reviewed_at' => $reviewedAt,
+    ]);
+
+    $entries = ActivityLog::query()
+        ->where('subject_type', DogRegistrationRequest::class)
+        ->where('subject_id', $request->id)
+        ->where('action', ActivityAction::Updated->value)
+        ->get();
+
+    expect($entries)->toHaveCount(1);
+
+    $changes = $entries->first()->changes;
+    expect($changes)->toHaveKey('status', 'approved');
+    expect($changes)->toHaveKey('reviewed_by', $admin->id);
+    expect($changes)->toHaveKey('reviewed_at');
+    expect($changes)->not->toHaveKey('breed');
 });
