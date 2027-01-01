@@ -21,10 +21,10 @@
   benannt werden) — Factory-States statt Magic Strings, siehe
   `TESTING.md` 3.1.
 - **Akzeptanzkriterien:**
-  - [ ] `DogDeletionRequest::factory()->create()` persistiert einen
+  - [x] `DogDeletionRequest::factory()->create()` persistiert einen
         gültigen Datensatz.
-  - [ ] Mindestens ein State pro erlaubtem `status`-Wert.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] Mindestens ein State pro erlaubtem `status`-Wert.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T02: Config-Erweiterung — `observed_models`
 - **Agent:** dev-php
