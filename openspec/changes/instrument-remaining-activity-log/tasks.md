@@ -96,8 +96,8 @@
   Model-Attribut gespeichert werden — Testfall dient als expliziter
   Nachweis, nicht als neue Implementierung).
 - **Akzeptanzkriterien:**
-  - [ ] Für beide Models: `create`/`update`/`delete` abgedeckt.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] Für beide Models: `create`/`update`/`delete` abgedeckt.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T06: Instrumentierungs-Tests — DogRegistrationRequest, DogDeletionRequest
 - **Agent:** dev-php
