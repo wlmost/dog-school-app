@@ -112,8 +112,8 @@
   approved`/`rejected`, je nach tatsächlich erlaubten Werten aus T01)
   im `changes`-Feld sichtbar wird.
 - **Akzeptanzkriterien:**
-  - [ ] Für beide Models: `create`/`update`/`delete` abgedeckt.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] Für beide Models: `create`/`update`/`delete` abgedeckt.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T07: Instrumentierungs-Tests — die vier Anamnesis-Models
 - **Agent:** dev-php
