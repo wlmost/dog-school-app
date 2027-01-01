@@ -257,12 +257,22 @@ it('berücksichtigt nur dateTo wenn dateFrom fehlt', function () {
         ->and($ids)->not->toContain($tooNew->id);
 });
 
-it('liefert 200 statt eines fehlers bei einem ungültigen datumsformat', function () {
+it('weist ein ungültiges datumsformat mit einem validierungsfehler zurück', function () {
     ActivityLog::factory()->create();
 
     $this->actingAs($this->admin)
         ->getJson('/api/v1/admin/activity-logs?dateFrom=not-a-date')
-        ->assertOk();
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['dateFrom']);
+});
+
+it('weist einen nicht-numerischen userId-filter mit einem validierungsfehler zurück', function () {
+    ActivityLog::factory()->create();
+
+    $this->actingAs($this->admin)
+        ->getJson('/api/v1/admin/activity-logs?userId=not-a-number')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['userId']);
 });
 
 it('liefert leere listen und leere filter-optionen ohne fehler wenn das protokoll vollständig leer ist', function () {
