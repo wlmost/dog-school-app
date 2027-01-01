@@ -47,6 +47,32 @@ it('erzeugt genau einen activity-log-eintrag mit action updated und nur den geä
     expect($changes)->not->toHaveKey('notes');
 });
 
+it('erfasst im changes-feld alle gleichzeitig geänderten spalten wenn eine booking mehrere felder auf einmal ändert', function () {
+    $booking = Booking::factory()->create([
+        'status' => 'pending',
+        'attended' => false,
+        'notes' => 'Ursprüngliche Notiz',
+    ]);
+
+    $booking->update([
+        'status' => 'cancelled',
+        'cancellation_reason' => 'Kunde erkrankt',
+    ]);
+
+    $entries = ActivityLog::query()
+        ->where('subject_type', Booking::class)
+        ->where('subject_id', $booking->id)
+        ->where('action', ActivityAction::Updated->value)
+        ->get();
+
+    expect($entries)->toHaveCount(1);
+
+    $changes = $entries->first()->changes;
+    expect($changes)->toHaveKey('status', 'cancelled');
+    expect($changes)->toHaveKey('cancellation_reason', 'Kunde erkrankt');
+    expect($changes)->not->toHaveKey('notes');
+});
+
 it('erzeugt genau einen activity-log-eintrag mit action deleted wenn eine booking gelöscht wird', function () {
     $booking = Booking::factory()->create();
     $bookingId = $booking->id;
