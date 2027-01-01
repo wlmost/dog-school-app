@@ -149,7 +149,7 @@ describe('DefaultLayout', () => {
       expect(findCleanupEntry(wrapper)).toBeUndefined()
     })
 
-    it('steht direkt nach "Rechnungen" und vor "Einstellungen" in der Navigationsliste', () => {
+    it('steht direkt nach "Rechnungen" in der Navigationsliste', () => {
       mockTheme(false)
       mockAuth('admin')
 
@@ -159,12 +159,9 @@ describe('DefaultLayout', () => {
 
       const invoicesIndex = names.indexOf('Rechnungen')
       const cleanupIndex = names.indexOf('Rechnungs-Bereinigung')
-      const settingsIndex = names.indexOf('Einstellungen')
 
       expect(invoicesIndex).toBeGreaterThanOrEqual(0)
-      expect(settingsIndex).toBeGreaterThanOrEqual(0)
       expect(cleanupIndex).toBe(invoicesIndex + 1)
-      expect(settingsIndex).toBe(cleanupIndex + 1)
     })
 
     // Hinweis (Tester-Befund, siehe task-T01.test-report.md): Die bestehende
@@ -181,6 +178,65 @@ describe('DefaultLayout', () => {
       const wrapper = mountLayout()
 
       expect(findCleanupEntry(wrapper)).toBeDefined()
+    })
+  })
+
+  // ------------------------------------------------------------------ //
+  // Navigationseintrag Aktivitätsprotokoll (T03 von                     //
+  // add-admin-activity-log-page) — gleiches Rollen-Sichtbarkeitsmuster  //
+  // wie "Rechnungs-Bereinigung" oben.                                    //
+  // ------------------------------------------------------------------ //
+  describe('Navigationseintrag Aktivitätsprotokoll', () => {
+    function findActivityLogEntry(wrapper: ReturnType<typeof mountLayout>) {
+      const navigation = (wrapper.vm as any).navigation as Array<{ name: string; to: { name: string } }>
+      return navigation.find(item => item.name === 'Aktivitätsprotokoll')
+    }
+
+    it('ist für die Rolle admin sichtbar und verlinkt auf ActivityLogs', () => {
+      mockTheme(false)
+      mockAuth('admin')
+
+      const wrapper = mountLayout()
+      const entry = findActivityLogEntry(wrapper)
+
+      expect(entry).toBeDefined()
+      expect(entry?.to).toEqual({ name: 'ActivityLogs' })
+    })
+
+    it('ist für die Rolle trainer NICHT sichtbar', () => {
+      mockTheme(false)
+      mockAuth('trainer')
+
+      const wrapper = mountLayout()
+
+      expect(findActivityLogEntry(wrapper)).toBeUndefined()
+    })
+
+    it('ist für die Rolle customer NICHT sichtbar', () => {
+      mockTheme(false)
+      mockAuth('customer')
+
+      const wrapper = mountLayout()
+
+      expect(findActivityLogEntry(wrapper)).toBeUndefined()
+    })
+
+    it('steht direkt nach "Rechnungs-Bereinigung" und vor "Einstellungen" in der Navigationsliste', () => {
+      mockTheme(false)
+      mockAuth('admin')
+
+      const wrapper = mountLayout()
+      const navigation = (wrapper.vm as any).navigation as Array<{ name: string }>
+      const names = navigation.map(item => item.name)
+
+      const cleanupIndex = names.indexOf('Rechnungs-Bereinigung')
+      const activityLogIndex = names.indexOf('Aktivitätsprotokoll')
+      const settingsIndex = names.indexOf('Einstellungen')
+
+      expect(cleanupIndex).toBeGreaterThanOrEqual(0)
+      expect(settingsIndex).toBeGreaterThanOrEqual(0)
+      expect(activityLogIndex).toBe(cleanupIndex + 1)
+      expect(settingsIndex).toBe(activityLogIndex + 1)
     })
   })
 })

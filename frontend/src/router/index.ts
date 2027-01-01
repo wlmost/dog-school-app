@@ -136,6 +136,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'Rechnungs-Bereinigung', requiresAdmin: true }
       },
       {
+        path: 'admin/activity-logs',
+        name: 'ActivityLogs',
+        component: () => import('@/views/admin/ActivityLogsView.vue'),
+        meta: { title: 'Aktivitätsprotokoll', requiresAdmin: true }
+      },
+      {
         path: 'settings',
         name: 'Settings',
         component: () => import('@/views/SettingsView.vue'),
