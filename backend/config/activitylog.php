@@ -1,14 +1,28 @@
 <?php
 
+use App\Models\AnamnesisAnswer;
+use App\Models\AnamnesisQuestion;
+use App\Models\AnamnesisResponse;
+use App\Models\AnamnesisTemplate;
+use App\Models\Announcement;
 use App\Models\Booking;
 use App\Models\Course;
 use App\Models\CourseRun;
+use App\Models\CreditPackage;
 use App\Models\Customer;
+use App\Models\CustomerCredit;
 use App\Models\Dog;
+use App\Models\DogAttachment;
+use App\Models\DogDeletionRequest;
+use App\Models\DogRegistrationRequest;
 use App\Models\Invoice;
 use App\Models\InvoiceDunning;
 use App\Models\InvoiceItem;
 use App\Models\Payment;
+use App\Models\PricingItem;
+use App\Models\TrainingAttachment;
+use App\Models\TrainingLog;
+use App\Models\TrainingSession;
 use App\Models\User;
 use App\Models\Vaccination;
 
@@ -22,10 +36,13 @@ return [
     | Eloquent model class names observed by `App\Observers\ActivityLogObserver`
     | (registered in a loop in `AppServiceProvider::boot()`, see
     | `openspec/changes/add-activity-log-infrastructure/design.md`
-    | Decision D1). 11 of the 25 candidate domain models are observed as
-    | of `instrument-core-activity-log`; the remaining models follow in
-    | `instrument-remaining-activity-log` and only need to add a class
-    | name here, no further code change.
+    | Decision D1). All 25 candidate domain models are observed as of
+    | `instrument-remaining-activity-log` (11 from
+    | `instrument-core-activity-log`, followed by the remaining 14
+    | appended alphabetically below). `App\Models\Setting` is
+    | deliberately excluded — see
+    | `openspec/changes/instrument-remaining-activity-log/design.md`,
+    | "Bewusst ausgeschlossen: `Setting`".
     |
     */
 
@@ -41,6 +58,20 @@ return [
         Payment::class,
         User::class,
         Vaccination::class,
+        AnamnesisAnswer::class,
+        AnamnesisQuestion::class,
+        AnamnesisResponse::class,
+        AnamnesisTemplate::class,
+        Announcement::class,
+        CreditPackage::class,
+        CustomerCredit::class,
+        DogAttachment::class,
+        DogDeletionRequest::class,
+        DogRegistrationRequest::class,
+        PricingItem::class,
+        TrainingAttachment::class,
+        TrainingLog::class,
+        TrainingSession::class,
     ],
 
     /*

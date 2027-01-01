@@ -29,15 +29,31 @@ Jedes Eloquent-Model, das über `config('activitylog.observed_models')` dem `App
 - **AND** jedes dieser Models erzeugt bei `created`/`updated`/`deleted`
   einen `ActivityLog`-Eintrag
 
-#### Scenario: Restliche Fachmodelle sind weiterhin nicht beobachtet
-- **GIVEN** der Change `instrument-core-activity-log` ist umgesetzt,
-  `instrument-remaining-activity-log` noch nicht
+#### Scenario: Die verbleibenden 14 Fachmodelle sind ab diesem Change ebenfalls beobachtet
+- **GIVEN** der Change `instrument-remaining-activity-log` ist
+  umgesetzt
 - **WHEN** `config('activitylog.observed_models')` ausgelesen wird
-- **THEN** sind die in `instrument-remaining-activity-log` priorisierten
-  Models (u. a. `Announcement`, `PricingItem`, `CreditPackage`,
-  `CustomerCredit`, `TrainingSession`, `TrainingLog`, `DogAttachment`,
-  `TrainingAttachment`, `DogRegistrationRequest`, `DogDeletionRequest`,
-  die vier Anamnesis-Models) noch **nicht** in der Liste enthalten
+- **THEN** enthält die Liste zusätzlich zu den 11 Models aus
+  `instrument-core-activity-log` die Klassennamen von `Announcement`,
+  `PricingItem`, `CreditPackage`, `CustomerCredit`, `TrainingSession`,
+  `TrainingLog`, `DogAttachment`, `TrainingAttachment`,
+  `DogRegistrationRequest`, `DogDeletionRequest`, `AnamnesisAnswer`,
+  `AnamnesisQuestion`, `AnamnesisResponse` und `AnamnesisTemplate`
+- **AND** jedes dieser Models erzeugt bei `created`/`updated`/`deleted`
+  einen `ActivityLog`-Eintrag
+
+#### Scenario: `Setting` bleibt bewusst unbeobachtet
+- **GIVEN** der Change `instrument-remaining-activity-log` ist
+  umgesetzt
+- **WHEN** ein `Setting`-Datensatz angelegt, geändert oder gelöscht
+  wird
+- **THEN** wird kein `ActivityLog`-Eintrag erzeugt
+- **AND** `App\Models\Setting` ist nicht in
+  `config('activitylog.observed_models')` enthalten (siehe
+  `design.md` des Changes `instrument-remaining-activity-log` für die
+  Begründung — der bestehende, namensbasierte Redaktionsmechanismus
+  kann das generische `key`/`value`-Schema von `Setting` nicht sicher
+  abdecken)
 
 ### Requirement: Login, Logout und fehlgeschlagene Login-Versuche werden protokolliert
 
