@@ -207,3 +207,98 @@ it('gibt die bereits redaktierten changes unverändert zurück ohne erneute reda
 
     expect($entry['changes'])->toBe(['email' => 'neu@example.com', 'password' => '[REDACTED]']);
 });
+
+it('liefert eine leere liste statt eines fehlers wenn keine einträge zur filter-kombination passen', function () {
+    ActivityLog::factory()->forAction(ActivityAction::Login)->create(['outcome' => ActivityOutcome::Success]);
+
+    $response = $this->actingAs($this->admin)
+        ->getJson('/api/v1/admin/activity-logs?action=logout&outcome=failure')
+        ->assertOk();
+
+    expect($response->json('data'))->toBe([])
+        ->and($response->json('meta.total'))->toBe(0);
+});
+
+it('berücksichtigt nur dateFrom wenn dateTo fehlt', function () {
+    $tooOld = ActivityLog::factory()->create(['created_at' => '2026-01-01 10:00:00']);
+    $matching = ActivityLog::factory()->create(['created_at' => '2026-12-01 10:00:00']);
+
+    $response = $this->actingAs($this->admin)
+        ->getJson('/api/v1/admin/activity-logs?dateFrom=2026-06-01')
+        ->assertOk();
+
+    $ids = collect($response->json('data'))->pluck('id')->all();
+    expect($ids)->toContain($matching->id)
+        ->and($ids)->not->toContain($tooOld->id);
+});
+
+it('berücksichtigt nur dateTo wenn dateFrom fehlt', function () {
+    $matching = ActivityLog::factory()->create(['created_at' => '2026-01-01 10:00:00']);
+    $tooNew = ActivityLog::factory()->create(['created_at' => '2026-12-01 10:00:00']);
+
+    $response = $this->actingAs($this->admin)
+        ->getJson('/api/v1/admin/activity-logs?dateTo=2026-06-30')
+        ->assertOk();
+
+    $ids = collect($response->json('data'))->pluck('id')->all();
+    expect($ids)->toContain($matching->id)
+        ->and($ids)->not->toContain($tooNew->id);
+});
+
+it('liefert 200 statt eines fehlers bei einem ungültigen datumsformat', function () {
+    ActivityLog::factory()->create();
+
+    $this->actingAs($this->admin)
+        ->getJson('/api/v1/admin/activity-logs?dateFrom=not-a-date')
+        ->assertOk();
+});
+
+it('liefert leere listen und leere filter-optionen ohne fehler wenn das protokoll vollständig leer ist', function () {
+    // Die drei Nutzer aus `beforeEach` haben über den `ActivityLogObserver`
+    // bereits `created`-Einträge erzeugt (siehe `task-T01.notes.md`,
+    // Abschnitt "Annahmen") — für diesen Edge-Case wird die Tabelle
+    // deshalb explizit geleert. `ActivityLog` selbst steht nicht in
+    // `config('activitylog.observed_models')`, das Leeren erzeugt also
+    // keine neuen Einträge.
+    ActivityLog::query()->delete();
+    $this->assertDatabaseCount('activity_logs', 0);
+
+    $listResponse = $this->actingAs($this->admin)
+        ->getJson('/api/v1/admin/activity-logs')
+        ->assertOk();
+
+    expect($listResponse->json('data'))->toBe([])
+        ->and($listResponse->json('meta.total'))->toBe(0)
+        ->and($listResponse->json('meta.last_page'))->toBe(1);
+
+    $filterOptionsResponse = $this->actingAs($this->admin)
+        ->getJson('/api/v1/admin/activity-logs/filter-options')
+        ->assertOk();
+
+    expect($filterOptionsResponse->json('users'))->toBe([])
+        ->and($filterOptionsResponse->json('subjectTypes'))->toBe([]);
+});
+
+it('paginiert korrekt über die standard-seitengröße hinaus', function () {
+    // Tabelle vorab leeren (siehe Begründung im vorherigen Test), damit
+    // die Zählung nicht von den über `beforeEach` entstandenen
+    // Beobachter-Einträgen verfälscht wird.
+    ActivityLog::query()->delete();
+    ActivityLog::factory()->count(16)->create(['user_id' => $this->admin->id]);
+
+    $firstPage = $this->actingAs($this->admin)
+        ->getJson('/api/v1/admin/activity-logs')
+        ->assertOk();
+
+    expect($firstPage->json('data'))->toHaveCount(15)
+        ->and($firstPage->json('meta.total'))->toBe(16)
+        ->and($firstPage->json('meta.last_page'))->toBe(2)
+        ->and($firstPage->json('meta.current_page'))->toBe(1);
+
+    $secondPage = $this->actingAs($this->admin)
+        ->getJson('/api/v1/admin/activity-logs?page=2')
+        ->assertOk();
+
+    expect($secondPage->json('data'))->toHaveCount(1)
+        ->and($secondPage->json('meta.current_page'))->toBe(2);
+});
