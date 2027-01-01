@@ -144,11 +144,11 @@
   ergänzen"-Commit `Setting` versehentlich ohne die in `design.md`
   beschriebene Redaktionslösung einträgt.
 - **Akzeptanzkriterien:**
-  - [ ] `Setting::create()`/`update()`/`delete()` erzeugen keinen
+  - [x] `Setting::create()`/`update()`/`delete()` erzeugen keinen
         `ActivityLog`-Eintrag.
-  - [ ] Test-Kommentar verweist auf `design.md`, Abschnitt "Bewusst
+  - [x] Test-Kommentar verweist auf `design.md`, Abschnitt "Bewusst
         ausgeschlossen: `Setting`", als Begründung.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T09: Vollständiger QA-Lauf + Abschluss-Verifikation
 - **Agent:** dev-php
