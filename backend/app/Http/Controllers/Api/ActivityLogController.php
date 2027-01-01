@@ -4,23 +4,24 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ActivityAction;
+use App\Enums\ActivityOutcome;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ActivityLogResource;
 use App\Models\ActivityLog;
 use App\Models\User;
-use App\Observers\ActivityLogObserver;
-use App\Services\ActivityLogRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
 
 /**
  * Activity Log Controller
  *
  * Admin-only read access to the activity log (see
  * `openspec/changes/add-admin-activity-log-page/design.md`). Purely a
- * read path — no interaction with the write path
- * ({@see ActivityLogRecorder}/{@see ActivityLogObserver}).
+ * read path — no interaction with the write path (see
+ * `App\Services\ActivityLogRecorder` / `App\Observers\ActivityLogObserver`).
  * Access is gated exclusively by the `can:admin` route middleware
  * (`routes/api.php`), not by a policy.
  */
@@ -33,6 +34,11 @@ class ActivityLogController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        $request->validate([
+            'action' => ['sometimes', Rule::enum(ActivityAction::class)],
+            'outcome' => ['sometimes', Rule::enum(ActivityOutcome::class)],
+        ]);
+
         $query = ActivityLog::query()->with('user');
 
         if ($request->has('userId')) {

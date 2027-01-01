@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\ActivityLog;
-use App\Services\ActivityLogRecorder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,7 +16,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * `openspec/changes/add-admin-activity-log-page/design.md`).
  *
  * `changes` is passed through unmodified: redaction already happened at
- * write time in {@see ActivityLogRecorder::redact()}, so a
+ * write time in `App\Services\ActivityLogRecorder::redact()`, so a
  * second redaction step here would be redundant (design.md Entscheidung 2).
  *
  * @mixin ActivityLog

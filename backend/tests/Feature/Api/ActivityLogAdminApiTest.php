@@ -208,6 +208,18 @@ it('gibt die bereits redaktierten changes unverändert zurück ohne erneute reda
     expect($entry['changes'])->toBe(['email' => 'neu@example.com', 'password' => '[REDACTED]']);
 });
 
+it('weist ungültige action- und outcome-filterwerte mit einem validierungsfehler zurück', function () {
+    $this->actingAs($this->admin)
+        ->getJson('/api/v1/admin/activity-logs?action=not-a-valid-action')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['action']);
+
+    $this->actingAs($this->admin)
+        ->getJson('/api/v1/admin/activity-logs?outcome=not-a-valid-outcome')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['outcome']);
+});
+
 it('liefert eine leere liste statt eines fehlers wenn keine einträge zur filter-kombination passen', function () {
     ActivityLog::factory()->forAction(ActivityAction::Login)->create(['outcome' => ActivityOutcome::Success]);
 
