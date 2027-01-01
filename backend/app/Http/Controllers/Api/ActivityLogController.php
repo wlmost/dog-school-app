@@ -35,8 +35,11 @@ class ActivityLogController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $request->validate([
+            'userId' => ['sometimes', 'integer'],
             'action' => ['sometimes', Rule::enum(ActivityAction::class)],
             'outcome' => ['sometimes', Rule::enum(ActivityOutcome::class)],
+            'dateFrom' => ['sometimes', 'date'],
+            'dateTo' => ['sometimes', 'date'],
         ]);
 
         $query = ActivityLog::query()->with('user');
