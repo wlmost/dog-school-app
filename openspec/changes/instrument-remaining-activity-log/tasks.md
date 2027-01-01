@@ -64,8 +64,8 @@
   Models, siehe `design.md` — kein `restore`/`forceDelete`-Fall
   nötig). Vorbedingungen über Factory-States.
 - **Akzeptanzkriterien:**
-  - [ ] Für jedes der 4 Models: `create`/`update`/`delete` abgedeckt.
-  - [ ] `composer qa` läuft fehlerfrei.
+  - [x] Für jedes der 4 Models: `create`/`update`/`delete` abgedeckt.
+  - [x] `composer qa` läuft fehlerfrei.
 
 ## T04: Instrumentierungs-Tests — TrainingSession, TrainingLog
 - **Agent:** dev-php
